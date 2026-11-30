@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, User } from "lucide-react";
+import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Sparkles, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "../ui/Logo";
 import Blobs from "../ui/Blobs";
@@ -12,6 +12,7 @@ const pages = {
   "/": "home",
   "/profile": "profile",
   "/teachers": "forgot",
+  "/choose-teacher": "forgot",
   "/change-password": "change",
   "/become-teacher": "reset",
   "/admin/teacher-requests": "reset",
@@ -43,7 +44,7 @@ export default function AppShell() {
   };
 
   return (
-    <div className="page" data-page={pages[pathname] || "home"}>
+    <div className="page app-page" data-page={pages[pathname] || "home"}>
       <Blobs />
       <header className="topbar glass">
         <Logo />
@@ -77,6 +78,7 @@ export default function AppShell() {
                     <small>{user.email}</small>
                     <span className={`role ${user.role}`}>{user.role}</span>
                   </div>
+                  <NavLink to="/choose-teacher" state={{ from: pathname }} role="menuitem"><Sparkles size={16} /> Choose teacher</NavLink>
                   <NavLink to="/profile" role="menuitem"><User size={16} /> Profile</NavLink>
                   <NavLink to="/change-password" role="menuitem"><KeyRound size={16} /> Change password</NavLink>
                   {user.role === "student" && <NavLink to="/become-teacher" role="menuitem"><GraduationCap size={16} /> Become a teacher</NavLink>}

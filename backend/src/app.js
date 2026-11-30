@@ -22,9 +22,11 @@ app.use(cookieParser());
 
 // Importing routes
 import userRouter from "./routes/user.routes.js";
+import communityRouter from "./routes/community.routes.js";
+
 // Routes declaration
 app.use("/api/v1/users", userRouter);
-
+app.use("/api/v1/communities", communityRouter);
 // Global Error Handler
 app.use((err, req, res, next) => {
     let statusCode = err.statusCode || (typeof err.code === 'number' && err.code >= 400 && err.code < 600 ? err.code : 500);

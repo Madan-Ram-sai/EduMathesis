@@ -14,6 +14,7 @@ import ChangePassword from "./pages/ChangePassword";
 import Teachers from "./pages/Teachers";
 import TeacherRequests from "./pages/TeacherRequests";
 import BecomeTeacher from "./pages/BecomeTeacher";
+import ChooseTeacher from "./pages/ChooseTeacher";
 
 export default function App() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/become-teacher" element={<BecomeTeacher />} />
+          <Route path="/choose-teacher" element={<ChooseTeacher />} />
           <Route element={<RequireRole roles={["admin"]} />}>
             <Route path="/admin/teacher-requests" element={<TeacherRequests />} />
           </Route>

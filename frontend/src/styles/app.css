@@ -90,3 +90,47 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 
 .how { margin: 0 0 18px; padding-left: 1.3rem; display: grid; gap: 8px; color: var(--ink-2); font-weight: 600; }
 .how li::marker { color: var(--ink); font-weight: 800; }
+
+/* ---------- tutor picker ---------- */
+.teacher-page { display: grid; gap: 20px; }
+.teacher-page-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; }
+.teacher-page-head h1 { font-size: clamp(2.6rem, 4.4vw, 3.4rem); }
+.teacher-page-head p { color: var(--ink-2); margin-top: 8px; }
+.teacher-current { color: var(--ink-2); font-weight: 700; }
+.teacher-current b { color: var(--ink); }
+.teacher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.teacher-choice {
+  position: relative; width: 100%; min-height: 270px; padding: 18px; display: grid; justify-items: center;
+  align-content: start; gap: 10px; text-align: center; color: var(--ink); cursor: pointer;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.teacher-choice:hover { transform: translateY(-3px); }
+.teacher-choice.selected { border-color: var(--a); box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 28%, transparent), 0 14px 32px -18px var(--glass-shadow); }
+.teacher-choice-check { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--a); color: var(--navy); }
+.teacher-figure { width: 132px; height: 148px; display: grid; place-items: center; }
+.teacher-figure .mascot { width: 100%; }
+.teacher-figure svg { display: block; width: 100%; height: auto; overflow: visible; }
+.teacher-choice strong { font-size: 1.05rem; }
+.teacher-choice small { color: var(--ink-2); line-height: 1.35; }
+.mascot { position: relative; display: block; width: 100%; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mascot-say { position: absolute; left: -4%; top: 0; padding: 4px 12px; border-radius: 14px 14px 14px 4px; background: var(--a); color: var(--navy); font-weight: 800; box-shadow: 0 4px 10px var(--glass-shadow); }
+.arm { transform-box: fill-box; transform-origin: 100% 100%; animation: tutor-wave 3.4s ease-in-out infinite; }
+.teacher-choice:hover .arm { animation: tutor-wave-fast 0.6s ease-in-out infinite; }
+.blink { transform-box: fill-box; transform-origin: center; animation: tutor-blink 5s infinite; }
+.spin { transform-box: fill-box; transform-origin: center; animation: tutor-spin 6s linear infinite; }
+.spin.rev { animation-direction: reverse; }
+@keyframes tutor-wave { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-7deg); } 70% { transform: rotate(3deg); } }
+@keyframes tutor-wave-fast { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(8deg); } }
+@keyframes tutor-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes tutor-spin { to { transform: rotate(360deg); } }
+.teacher-page-footer { display: flex; align-items: center; gap: 14px; }
+.teacher-page-footer .btn { width: auto; margin: 0; }
+.teacher-page-footer small { color: var(--ink-2); }
+
+@media (max-width: 640px) {
+  .teacher-page-head { align-items: flex-start; flex-direction: column; }
+  .teacher-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .teacher-choice { min-height: 250px; padding: 14px; }
+  .teacher-figure { width: 118px; height: 136px; }
+  .teacher-page-footer { align-items: flex-start; flex-direction: column; }
+}
