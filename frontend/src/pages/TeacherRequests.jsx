@@ -9,24 +9,22 @@ import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 
-const TABS = ["pending", "approved", "rejected", "all"];
-
 /** Admin only (guarded in App.jsx, and again by the backend). */
 export default function TeacherRequests() {
   const toast = useToast();
-  const [tab, setTab] = useState("pending");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [list, setList] = useState(null);
   const [err, setErr] = useState("");
   const [working, setWorking] = useState(null);
 
   const load = useCallback(() => {
     let stale = false;
-    setList(null);
-    teacherRequests(tab === "all" ? undefined : tab)
-      .then((d) => !stale && (setList(d), setErr("")))
+    teacherRequests({ page, limit: 20 })
+      .then((d) => !stale && (setList(d.requests), setTotal(d.total), setErr("")))
       .catch((x) => !stale && (setErr(msg(x)), setList([])));
     return () => (stale = true);
-  }, [tab]);
+  }, [page]);
 
   useEffect(() => load(), [load]);
 
@@ -35,7 +33,9 @@ export default function TeacherRequests() {
     try {
       await reviewTeacherRequest(r.id, status);
       toast.ok(`${r.user?.name || "User"} ${status}`);
-      setList((l) => (tab === "all" ? l.map((x) => (x.id === r.id ? { ...x, status } : x)) : l.filter((x) => x.id !== r.id)));
+      setList((current) => current.filter((x) => x.id !== r.id));
+      setTotal((count) => Math.max(0, count - 1));
+      if (list.length === 1 && page > 1) setPage((current) => current - 1);
     } catch (x) {
       toast.err(msg(x));
     } finally {
@@ -47,12 +47,7 @@ export default function TeacherRequests() {
     <>
       <GlassCard className="panel" style={{ marginBottom: 22 }}>
         <h1>Teacher <span className="hl">requests</span></h1>
-        <p className="sub">Approving a request makes that person a teacher.</p>
-        <div className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>
-          ))}
-        </div>
+        <p className="sub">Review pending requests. Approving one makes that person a teacher.</p>
       </GlassCard>
 
       {err && <Alert>{err}</Alert>}
@@ -63,7 +58,7 @@ export default function TeacherRequests() {
         <GlassCard className="empty">
           <ShieldCheck size={36} />
           <h3>Nothing here</h3>
-          <p>No {tab === "all" ? "" : tab} requests right now.</p>
+          <p>No pending teacher requests right now.</p>
         </GlassCard>
       ) : (
         <div className="grid">
@@ -84,6 +79,17 @@ export default function TeacherRequests() {
               </div>
             </GlassCard>
           ))}
+        </div>
+      )}
+      {total > 20 && (
+        <div className="actions" aria-label="Teacher request pages">
+          <Button variant="ghost" className="sm" disabled={page === 1 || list === null} onClick={() => { setList(null); setPage((current) => current - 1); }}>
+            Previous
+          </Button>
+          <span>Page {page} of {Math.ceil(total / 20)}</span>
+          <Button variant="ghost" className="sm" disabled={page >= Math.ceil(total / 20) || list === null} onClick={() => { setList(null); setPage((current) => current + 1); }}>
+            Next
+          </Button>
         </div>
       )}
     </>

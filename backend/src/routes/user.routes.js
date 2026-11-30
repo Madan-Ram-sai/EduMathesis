@@ -13,13 +13,10 @@ import {
   updateUserProfile,
   updateAvatar,
   changePassword,
-  requestTeacherRole,
-  getTeacherRequests,
-  reviewTeacherRequest,
   searchTeachers,
   getUserById,
 } from "../controllers/user.controller.js";
-import { verifyJWT, authorizeRoles } from "../middlewares/auth.middleware.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
 const router = Router();
@@ -75,19 +72,7 @@ router.route("/avatar").patch(
 
 router.route("/logout").post(logoutUser);
 router.route("/change-password").post(changePassword);
-router.route("/teacher-request").post(requestTeacherRole);
 router.route("/teachers/search").get(searchTeachers);
 router.route("/:id").get(getUserById);
-
-// ==========================================
-// ADMIN-ONLY ROUTES
-// ==========================================
-router
-  .route("/admin/teacher-requests")
-  .get(authorizeRoles("admin"), getTeacherRequests);
-
-router
-  .route("/admin/teacher-requests/:id")
-  .patch(authorizeRoles("admin"), reviewTeacherRequest);
 
 export default router;

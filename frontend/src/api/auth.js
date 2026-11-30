@@ -22,12 +22,11 @@ export const changePassword = (currentPassword, newPassword) =>
 export const updateProfile = (fd) => http.patch("/users/profile", fd).then(data);
 
 /* ---------- teachers ---------- */
-export const requestTeacher = () => http.post("/users/teacher-request").then(data);
+export const requestTeacher = () => http.post("/teacher-requests").then(data);
 export const searchTeachers = (q = "", limit = 20, offset = 0) =>
   http.get("/users/teachers/search", { params: { q, limit, offset } }).then(data);
 
 /* ---------- admin ---------- */
-export const teacherRequests = (status) =>
-  http.get("/users/admin/teacher-requests", { params: status ? { status } : {} }).then(data);
-export const reviewTeacherRequest = (id, status) =>
-  http.patch(`/users/admin/teacher-requests/${id}`, { status }).then(data);
+export const teacherRequests = (params) => http.get("/teacher-requests", { params }).then(data);
+export const reviewTeacherRequest = (id, decision) =>
+  http.patch(`/teacher-requests/${id}/review`, { decision }).then(data);
