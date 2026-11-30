@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Camera, Plus } from "lucide-react";
+import { Camera, Plus, X } from "lucide-react";
 import { getAvatarSrc } from "../../utils/avatar";
 
 const types = ["image/jpeg", "image/png", "image/webp"];
@@ -8,9 +8,10 @@ const DEFAULT_CROP_SIZE = 280;
 const OUTPUT_SIZE = 512;
 
 /** `current` = URL of the avatar the user already has (profile page). */
-export default function AvatarPicker({ file, onChange, onError, current }) {
+export default function AvatarPicker({ file, onChange, onError, onDelete, current, disabled = false }) {
   const ref = useRef(null);
   const dialogRef = useRef(null);
+  const deleteDialogRef = useRef(null);
   const viewportRef = useRef(null);
   const imageRef = useRef(null);
   const cropUrlRef = useRef(null);
@@ -18,6 +19,8 @@ export default function AvatarPicker({ file, onChange, onError, current }) {
   const dragRef = useRef(null);
   const [url, setUrl] = useState(null);
   const [cropSrc, setCropSrc] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [dimensions, setDimensions] = useState(null);
   const [cropSize, setCropSize] = useState(DEFAULT_CROP_SIZE);
   const [zoom, setZoom] = useState(1);
@@ -29,6 +32,19 @@ export default function AvatarPicker({ file, onChange, onError, current }) {
     if (cropSrc && !dialog.open) dialog.showModal();
     if (!cropSrc && dialog.open) dialog.close();
   }, [cropSrc]);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (confirmDelete && !dialog.open) dialog.showModal();
+    if (!confirmDelete && dialog.open) dialog.close();
+  }, [confirmDelete]);
+
+  useEffect(() => {
+    if (file) return;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+  }, [file]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -151,7 +167,28 @@ export default function AvatarPicker({ file, onChange, onError, current }) {
     onChange(null);
   };
 
-  const shown = url || current;
+  const confirmRemoval = async () => {
+    if (file) {
+      removeSelected();
+      setConfirmDelete(false);
+      return;
+    }
+
+    if (!current || !onDelete) {
+      setConfirmDelete(false);
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      const deleted = await onDelete();
+      if (deleted) setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const shown = file ? (url || current) : current;
 
   return (
     <>
@@ -161,24 +198,54 @@ export default function AvatarPicker({ file, onChange, onError, current }) {
           className="ring"
           whileHover={{ rotate: -5, scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          onClick={() => ref.current.click()}
+          onClick={() => !disabled && ref.current.click()}
+          disabled={disabled}
           aria-label="Choose profile photo"
         >
-          {shown ? <img src={url || getAvatarSrc(current)} alt="Your avatar preview" /> : <Camera size={28} />}
+          {shown ? <img src={file && url ? url : getAvatarSrc(current)} alt="Your avatar preview" /> : <Camera size={28} />}
           <span className="plus"><Plus size={14} /></span>
         </motion.button>
+        {shown && (
+          <button
+            type="button"
+            className="avatar-remove"
+            aria-label="Delete profile photo"
+            title="Delete profile photo"
+            onClick={() => setConfirmDelete(true)}
+            disabled={disabled}
+          >
+            <X size={14} strokeWidth={3} />
+          </button>
+        )}
         <input ref={ref} type="file" accept={types.join(",")} hidden onChange={pick} />
         <div>
           <b>Profile photo</b>
           <small>
-            {file ? (
-              <button type="button" className="linkish" onClick={removeSelected}>Remove</button>
-            ) : (
-              "Optional · JPG, PNG or WEBP · 5 MB"
-            )}
+            Optional · JPG, PNG or WEBP · 5 MB
           </small>
         </div>
       </div>
+
+      <dialog
+        ref={deleteDialogRef}
+        className="avatar-delete-dialog"
+        aria-labelledby="avatar-delete-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setConfirmDelete(false);
+        }}
+      >
+        <h2 id="avatar-delete-title">Delete profile photo?</h2>
+        <p>Are you sure you want to delete this profile photo?</p>
+        <div className="avatar-crop-actions">
+          <button type="button" className="avatar-crop-cancel" onClick={() => setConfirmDelete(false)} disabled={deleting}>
+            No
+          </button>
+          <button type="button" className="avatar-delete-confirm" onClick={confirmRemoval} disabled={deleting}>
+            {deleting ? "Deleting…" : "Yes, delete"}
+          </button>
+        </div>
+      </dialog>
 
       <dialog
         ref={dialogRef}

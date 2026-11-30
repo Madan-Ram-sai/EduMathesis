@@ -20,6 +20,7 @@ export const oauth = (body) => http.post("/users/oauth", body).then(data);
 export const changePassword = (currentPassword, newPassword) =>
   http.post("/users/change-password", { currentPassword, newPassword }).then(data);
 export const updateProfile = (fd) => http.patch("/users/profile", fd).then(data);
+export const deleteAvatar = () => http.delete("/users/avatar").then(data);
 
 /* ---------- teachers ---------- */
 export const requestTeacher = () => http.post("/teacher-requests").then(data);

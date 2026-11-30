@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AtSign, Save, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { updateProfile } from "../api/auth";
+import { deleteAvatar, updateProfile } from "../api/auth";
 import { msg } from "../api/http";
 import { fmtDate, isUsername } from "../utils/validate";
 import GlassCard from "../components/ui/GlassCard";
@@ -56,6 +56,23 @@ export default function Profile() {
     }
   };
 
+  const removeAvatar = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const updated = await deleteAvatar();
+      setUser((u) => ({ ...u, ...updated }));
+      setAvatar(null);
+      toast.ok("Profile photo deleted");
+      return true;
+    } catch (x) {
+      setErr(msg(x));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="two">
       <GlassCard as="form" className="panel" onSubmit={submit} noValidate>
@@ -63,7 +80,7 @@ export default function Profile() {
         <p className="sub">This is how classmates and teachers will see you.</p>
         <div className="form">
           {err && <Alert>{err}</Alert>}
-          <AvatarPicker file={avatar} onChange={setAvatar} onError={setErr} current={user.avatarUrl} />
+          <AvatarPicker file={avatar} onChange={setAvatar} onError={setErr} onDelete={removeAvatar} current={user.avatarUrl} disabled={busy} />
           <Field label="Full name" icon={User} value={f.name} onChange={set("name")} error={errs.name} autoComplete="name" />
           <Field label="Username" icon={AtSign} value={f.username} onChange={set("username")} error={errs.username} autoComplete="username" />
           <Field label="Bio" as="textarea" rows={4} maxLength={160} value={f.bio} onChange={set("bio")} placeholder="Tell people a little about you" hint={`${f.bio.length}/160`} />

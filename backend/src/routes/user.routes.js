@@ -12,6 +12,7 @@ import {
   getUserProfile,
   updateUserProfile,
   updateAvatar,
+  deleteAvatar,
   changePassword,
   searchTeachers,
   getUserById,
@@ -68,7 +69,7 @@ router.route("/avatar").patch(
     },
   ]),
   updateAvatar
-);
+).delete(deleteAvatar);
 
 router.route("/logout").post(logoutUser);
 router.route("/change-password").post(changePassword);

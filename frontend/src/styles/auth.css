@@ -54,13 +54,20 @@
 .stepper .bar i { display: block; height: 100%; background: var(--a); transition: width 0.4s; }
 .stepper .dim { color: var(--ink-2); }
 
-.avatar-pick { display: flex; align-items: center; gap: 16px; }
+.avatar-pick { display: flex; align-items: center; gap: 16px; position: relative; }
 .avatar-pick .ring {
   width: 84px; height: 84px; border-radius: 50%; border: 2.5px dashed var(--ink-3); background: var(--field); color: var(--ink-2);
   display: grid; place-items: center; position: relative; padding: 0; flex: none;
 }
 .avatar-pick .ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .avatar-pick .plus { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--a); color: var(--navy); border: 2px solid var(--navy); }
+.avatar-pick .avatar-remove {
+  position: absolute; left: -3px; top: -3px; z-index: 1; width: 25px; height: 25px; padding: 0;
+  display: grid; place-items: center; border: 2px solid var(--bg); border-radius: 50%;
+  background: #d93045; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.avatar-pick .avatar-remove:hover { background: #b32638; }
+.avatar-pick .avatar-remove:disabled { opacity: 0.55; cursor: not-allowed; }
 .avatar-pick b { display: block; }
 .avatar-pick small { color: var(--ink-2); font-weight: 600; }
 
@@ -83,7 +90,15 @@
 .avatar-crop-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .avatar-crop-actions button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--field-edge); border-radius: 12px; background: var(--field); color: var(--ink); font-weight: 800; }
 .avatar-crop-actions .avatar-crop-confirm { border-color: var(--navy); background: var(--a); color: var(--navy); }
+.avatar-crop-actions .avatar-delete-confirm { border-color: #b32638; background: #d93045; color: #fff; }
 .avatar-crop-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+.avatar-delete-dialog {
+  width: min(360px, calc(100vw - 32px)); max-width: none; padding: 22px; border: 1px solid var(--glass-edge);
+  border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+.avatar-delete-dialog::backdrop { background: rgba(8, 12, 24, 0.72); backdrop-filter: blur(4px); }
+.avatar-delete-dialog h2 { font-size: 1.8rem; }
+.avatar-delete-dialog > p { margin-top: 8px; color: var(--ink-2); }
 
 .btn-row { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
 .btn-row .btn { margin-top: 8px; }

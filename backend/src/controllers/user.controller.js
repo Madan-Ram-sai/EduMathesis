@@ -218,9 +218,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, user, "User profile retrieved successfully"));
 });
 
-/**
- * Update current user profile controller
- */
+// Update current user profile controller
 const updateUserProfile = asyncHandler(async (req, res) => {
   const userId = req.user.id;
   const { name, newusername, bio } = req.body;
@@ -239,9 +237,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, updatedUser, "User profile updated successfully"));
 });
 
-/**
- * Update current user avatar controller
- */
+// Update current user avatar controller
 const updateAvatar = asyncHandler(async (req, res) => {
   const userId = req.user.id;
   const avatarLocalPath = req.file?.path || req.files?.avatar?.[0]?.path;
@@ -260,9 +256,20 @@ const updateAvatar = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, updatedUser, "User avatar updated successfully"));
 });
 
-/**
- * Change current user password controller
- */
+const deleteAvatar = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+
+  const updatedUser = await updateUserProfileService({
+    userId,
+    avatarLocalPath: null, // Set avatarLocalPath to null to delete the avatar
+  });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, updatedUser, "User avatar deleted successfully"));
+});
+
+//Change current user password controller
 const changePassword = asyncHandler(async (req, res) => {
   const userId = req.user.id;
   const { currentPassword, newPassword } = req.body;
@@ -278,9 +285,7 @@ const changePassword = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, updatedUser, "Password changed successfully"));
 });
 
-/**
- * Request teacher role controller (Student endpoint)
- */
+// Request teacher role controller (Student endpoint)
 const requestTeacherRole = asyncHandler(async (req, res) => {
   const userId = req.user.id;
 
@@ -297,9 +302,7 @@ const requestTeacherRole = asyncHandler(async (req, res) => {
     );
 });
 
-/**
- * Get all teacher requests controller (Admin endpoint)
- */
+// Get all teacher requests controller (Admin endpoint)
 const getTeacherRequests = asyncHandler(async (req, res) => {
   const { status } = req.query;
 
@@ -377,6 +380,7 @@ export {
   getUserProfile,
   updateUserProfile,
   updateAvatar,
+  deleteAvatar,
   changePassword,
   requestTeacherRole,
   getTeacherRequests,

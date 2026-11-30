@@ -335,7 +335,9 @@ const updateUserProfileService = async ({ userId, name, newusername, bio, avatar
     updateData.bio = bio.trim();
   }
 
-  if (avatarLocalPath) {
+  if (avatarLocalPath === null) {
+    updateData.avatarUrl = null;
+  } else if (avatarLocalPath) {
     const avatar = await uploadOnCloudinary(avatarLocalPath);
     if (!avatar?.secure_url) throw new ApiError(502, "Image upload did not return a secure URL");
     updateData.avatarUrl = avatar.secure_url;
