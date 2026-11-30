@@ -82,9 +82,10 @@ const registerUserService = async ({
   let avatarUrl = getRandomDefaultAvatar();
   if (avatarLocalPath) {
     const avatar = await uploadOnCloudinary(avatarLocalPath);
-    if (avatar?.url) {
-      avatarUrl = avatar.url;
+    if (!avatar?.secure_url) {
+      throw new ApiError(502, "Image upload did not return a secure URL");
     }
+    avatarUrl = avatar.secure_url;
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -336,9 +337,8 @@ const updateUserProfileService = async ({ userId, name, newusername, bio, avatar
 
   if (avatarLocalPath) {
     const avatar = await uploadOnCloudinary(avatarLocalPath);
-    if (avatar?.url) {
-      updateData.avatar_url = avatar.url;
-    }
+    if (!avatar?.secure_url) throw new ApiError(502, "Image upload did not return a secure URL");
+    updateData.avatarUrl = avatar.secure_url;
   }
 
   if (Object.keys(updateData).length === 0) {

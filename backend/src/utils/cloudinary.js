@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import fs from "fs";
+import { ApiError } from "./ApiError.js";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -8,22 +9,17 @@ cloudinary.config({
 });
 
 const uploadOnCloudinary = async (localFilePath) => {
+  if (!localFilePath) return null;
+
   try {
-    if (!localFilePath) return null;
-    // upload file on Cloudinary
-    const response = await cloudinary.uploader.upload(localFilePath, {
+    return await cloudinary.uploader.upload(localFilePath, {
       resource_type: "auto",
     });
-    // file has been uploaded successfully
-    if (fs.existsSync(localFilePath)) {
-      fs.unlinkSync(localFilePath);
-    }
-    return response;
   } catch (error) {
-    if (fs.existsSync(localFilePath)) {
-      fs.unlinkSync(localFilePath); // remove locally saved temp file on failure
-    }
-    return null;
+    console.error("Cloudinary image upload failed.", error);
+    throw new ApiError(502, "Image upload failed. Please try again.");
+  } finally {
+    if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath);
   }
 };
 
