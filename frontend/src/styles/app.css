@@ -179,6 +179,29 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 
 /* ---------- communities and shared content ---------- */
 [data-page="community"] { --a: var(--mint); --a2: var(--sky); --b1: var(--mint); --b2: var(--sky); --b3: var(--lilac); --b4: var(--coral); }
+.admin-hub { width: 100%; display: grid; gap: 17px; }
+.admin-community-management, .admin-community-members { display: grid; gap: 17px; }
+.admin-hub-layout { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 22px; align-items: start; }
+.admin-hub-sidebar { position: sticky; top: 88px; display: grid; gap: 5px; align-content: start; padding-right: 13px; border-right: 1px solid var(--field-edge); }
+.admin-hub-sidebar button { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; border-radius: 13px; padding: 11px 12px; color: var(--ink-2); background: transparent; font-weight: 800; text-align: left; }
+.admin-hub-sidebar button:hover { color: var(--ink); background: var(--field); }
+.admin-hub-sidebar button.on { color: var(--navy); background: var(--a); }
+.admin-hub-content { min-width: 0; }
+.admin-community-create { max-width: 850px; padding: 19px; border-radius: 24px; }
+.admin-members-heading { padding: 19px; border-radius: 24px; }
+.admin-community-create > h2 { display: flex; align-items: center; gap: 8px; font-size: 1.5rem; }
+.admin-community-create > p, .admin-members-heading p, .admin-community-info p { color: var(--ink-2); }
+.admin-community-create > p { margin: 4px 0 14px; }
+.admin-community-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.admin-community-row { display: grid; align-content: start; gap: 17px; min-height: 165px; padding: 18px; border-radius: 22px; }
+.admin-community-info { min-width: 0; }
+.admin-community-info h3 { overflow-wrap: anywhere; }
+.admin-community-info p { margin-top: 3px; font-size: 0.85rem; }
+.admin-community-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: auto; }
+.admin-community-actions .btn { margin: 0; }
+.admin-members-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.admin-members-heading h2 { font-size: 1.5rem; }
+.admin-members-heading p { margin-top: 3px; }
 .community-shell { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; }
 .community-sidebar { position: fixed; z-index: 2; top: 88px; bottom: 0; left: max(20px, calc((100vw - 1600px) / 2)); width: 235px; overflow-y: auto; padding: 5px 14px 12px 0; border-right: 1px solid var(--field-edge); }
 .community-shell > .community-page { grid-column: 2; }
@@ -282,6 +305,9 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .content-detail { display: grid; gap: 15px; max-width: 850px; margin: 0 auto; }
 
 @media (max-width: 900px) {
+  .admin-hub-layout { grid-template-columns: 1fr; gap: 14px; }
+  .admin-hub-sidebar { position: static; display: flex; overflow-x: auto; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--field-edge); }
+  .admin-hub-sidebar button { flex: 0 0 auto; width: auto; white-space: nowrap; }
   .community-shell { grid-template-columns: 1fr; }
   .community-sidebar { position: static; grid-column: 1; width: auto; height: auto; overflow: visible; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--field-edge); }
   .community-shell > .community-page { grid-column: 1; }
@@ -291,6 +317,9 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
   .community-aside { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
 }
 @media (max-width: 640px) {
+  .admin-community-row, .admin-members-heading { align-items: flex-start; flex-direction: column; }
+  .admin-community-actions { width: 100%; }
+  .admin-community-actions .btn { flex: 1; }
   .community-heading, .community-list-heading, .community-detail-heading, .community-members-tools { align-items: flex-start; flex-direction: column; }
   .community-heading .btn { margin: 0; }
   .community-inline-form { grid-template-columns: 1fr; }

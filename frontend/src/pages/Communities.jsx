@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Plus, Search, Users } from "lucide-react";
+import { ArrowRight, Search, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { createCommunity, joinCommunity, listCommunities } from "../api/communities";
+import { joinCommunity, listCommunities } from "../api/communities";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
 import GlassCard from "../components/ui/GlassCard";
@@ -17,8 +17,6 @@ export default function Communities() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [joinCode, setJoinCode] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newCommunity, setNewCommunity] = useState({ name: "", description: "" });
   const [working, setWorking] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -53,20 +51,6 @@ export default function Communities() {
     }
   };
 
-  const create = async (event) => {
-    event.preventDefault();
-    setWorking("create");
-    setActionError("");
-    try {
-      const community = await createCommunity(newCommunity);
-      navigate(`/communities/${community.id}`);
-    } catch (e) {
-      setActionError(msg(e));
-    } finally {
-      setWorking("");
-    }
-  };
-
   return (
     <div className="community-page">
       <GlassCard className="panel community-heading">
@@ -75,11 +59,6 @@ export default function Communities() {
           <h1>Your <span className="hl">communities</span></h1>
           <p className="sub">Join a class with an invite code, or open one of your communities to see posts and lessons.</p>
         </div>
-        {user.role === "admin" && (
-          <Button className="sm" icon={<Plus size={17} />} onClick={() => setCreateOpen((open) => !open)}>
-            {createOpen ? "Close form" : "Create community"}
-          </Button>
-        )}
       </GlassCard>
 
       {actionError && <Alert>{actionError}</Alert>}
@@ -97,19 +76,6 @@ export default function Communities() {
           </form>
         </GlassCard>
 
-        {createOpen && user.role === "admin" && (
-          <GlassCard className="community-tool">
-            <h2>Create a community</h2>
-            <p>Set up a space for a class or study group.</p>
-            <form className="form" onSubmit={create}>
-              <Field label="Community name" value={newCommunity.name} onChange={(e) => setNewCommunity((s) => ({ ...s, name: e.target.value }))} maxLength={100} required />
-              <Field label="Description" as="textarea" rows={3} value={newCommunity.description} onChange={(e) => setNewCommunity((s) => ({ ...s, description: e.target.value }))} maxLength={500} placeholder="What will members learn or do here?" />
-              <Button className="sm" type="submit" loading={working === "create"} disabled={!!working || newCommunity.name.trim().length < 2} icon={<Plus size={16} />}>
-                Create community
-              </Button>
-            </form>
-          </GlassCard>
-        )}
       </div>
 
       <div className="community-list-heading">

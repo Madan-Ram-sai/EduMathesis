@@ -12,12 +12,12 @@ import Home from "./pages/Home";
 import Profile from "./pages/Profile";
 import ChangePassword from "./pages/ChangePassword";
 import Teachers from "./pages/Teachers";
-import TeacherRequests from "./pages/TeacherRequests";
 import BecomeTeacher from "./pages/BecomeTeacher";
 import ChooseTeacher from "./pages/ChooseTeacher";
 import Communities from "./pages/Communities";
 import CommunityDetail from "./pages/CommunityDetail";
 import ContentDetail from "./pages/ContentDetail";
+import AdminHub from "./pages/AdminHub";
 
 export default function App() {
   return (
@@ -47,7 +47,8 @@ export default function App() {
           <Route path="/communities/:id" element={<CommunityDetail />} />
           <Route path="/content/:id" element={<ContentDetail />} />
           <Route element={<RequireRole roles={["admin"]} />}>
-            <Route path="/admin/teacher-requests" element={<TeacherRequests />} />
+            <Route path="/admin" element={<AdminHub />} />
+            <Route path="/admin/teacher-requests" element={<Navigate to="/admin?section=requests" replace />} />
           </Route>
         </Route>
       </Route>

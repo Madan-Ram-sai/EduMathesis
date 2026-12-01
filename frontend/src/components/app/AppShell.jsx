@@ -15,6 +15,7 @@ const pages = {
   "/choose-teacher": "forgot",
   "/change-password": "change",
   "/become-teacher": "reset",
+  "/admin": "requests",
   "/admin/teacher-requests": "requests",
   "/communities": "community",
 };
@@ -56,9 +57,7 @@ export default function AppShell() {
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/teachers"><Search size={15} /> Teachers</NavLink>
           <NavLink to="/communities"><Users size={15} /> Communities</NavLink>
-          {user.role === "admin" && (
-            <NavLink to="/admin/teacher-requests"><ShieldCheck size={15} /> Requests</NavLink>
-          )}
+          {user.role === "admin" && <NavLink to="/admin"><ShieldCheck size={15} /> Admin</NavLink>}
         </nav>
         <div className="topright">
           <ThemeToggle />

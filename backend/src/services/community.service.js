@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "../db/index.js";
 import { ApiError } from "../utils/ApiError.js";
-import { int, str } from "../utils/validate.js";
+import { assertUuid, int, str } from "../utils/validate.js";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 const makeCode = () => Array.from({ length: 8 }, () => ALPHABET[crypto.randomInt(ALPHABET.length)]).join("");
@@ -151,4 +151,28 @@ export const leaveCommunityService = async (user, communityId) => {
     where: { communityId, userId: user.id },
   });
   if (!count) throw new ApiError(404, "You are not a member of this community");
+};
+
+export const removeCommunityMemberService = async (communityId, userId) => {
+  assertUuid(communityId, "community id");
+  assertUuid(userId, "user id");
+  const community = await prisma.community.findFirst({
+    where: { id: communityId, deletedAt: null },
+    select: { id: true },
+  });
+  if (!community) throw new ApiError(404, "Community not found");
+
+  const { count } = await prisma.communityMember.deleteMany({
+    where: { communityId, userId },
+  });
+  if (!count) throw new ApiError(404, "User is not a member of this community");
+};
+
+export const deleteCommunityService = async (communityId) => {
+  assertUuid(communityId, "community id");
+  const { count } = await prisma.community.updateMany({
+    where: { id: communityId, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  if (!count) throw new ApiError(404, "Community not found");
 };

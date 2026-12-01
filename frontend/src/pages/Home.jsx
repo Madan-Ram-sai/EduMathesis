@@ -84,7 +84,7 @@ export default function Home() {
         <Tile to="/communities" icon={Users} title="Communities" text="Open your classes, ask questions and watch lesson videos." tint="var(--mint)" />
         <Tile to="/change-password" icon={KeyRound} title="Change password" text="Keep your account safe. Takes ten seconds." tint="var(--rose)" />
         {user.role === "admin" && (
-          <Tile to="/admin/teacher-requests" icon={ShieldCheck} title="Teacher requests" text="Approve or reject people who want to teach." tint="var(--request)" />
+          <Tile to="/admin?section=requests" icon={ShieldCheck} title="Admin management" text="Manage communities, teacher requests, and teacher roles." tint="var(--request)" />
         )}
       </div>
 

@@ -10,28 +10,30 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 
-export default function Teachers() {
+export default function Teachers({ adminMode = false }) {
   const { user } = useAuth();
   const toast = useToast();
   const [q, setQ] = useState("");
-  const [list, setList] = useState(null); // null = loading
+  const [list, setList] = useState(null);
+  const [listQuery, setListQuery] = useState(null);
   const [err, setErr] = useState("");
   const [working, setWorking] = useState(null);
 
   // debounced search; ignore stale responses
   useEffect(() => {
     let stale = false;
-    setList(null);
     const t = setTimeout(() => {
       searchTeachers(q.trim())
-        .then((d) => !stale && (setList(d), setErr("")))
-        .catch((x) => !stale && (setErr(msg(x)), setList([])));
+        .then((d) => !stale && (setList(d), setListQuery(q), setErr("")))
+        .catch((x) => !stale && (setErr(msg(x)), setList([]), setListQuery(q)));
     }, 300);
     return () => {
       stale = true;
       clearTimeout(t);
     };
   }, [q]);
+
+  const currentList = listQuery === q ? list : null;
 
   const changeToStudent = async (teacher) => {
     if (!window.confirm(`Change ${teacher.name}'s role to student? Their teacher permissions will be removed.`)) return;
@@ -50,8 +52,8 @@ export default function Teachers() {
   return (
     <>
       <GlassCard className="panel" style={{ marginBottom: 22 }}>
-        <h1>Find a <span className="hl">teacher</span></h1>
-        <p className="sub">Search by name, username or email.</p>
+        <h1>{adminMode ? <>Manage <span className="hl">teacher roles</span></> : <>Find a <span className="hl">teacher</span></>}</h1>
+        <p className="sub">{adminMode ? "Search teachers and change a teacher's role to student." : "Search by name, username or email."}</p>
         <div className="search">
           <Field label="Search" icon={Search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Prof. Rao" autoFocus />
         </div>
@@ -59,9 +61,9 @@ export default function Teachers() {
 
       {err && <Alert>{err}</Alert>}
 
-      {list === null ? (
+      {currentList === null ? (
         <div className="grid">{[0, 1, 2].map((i) => <div key={i} className="skel" />)}</div>
-      ) : list.length === 0 ? (
+      ) : currentList.length === 0 ? (
         <GlassCard className="empty">
           <Users size={36} />
           <h3>No teachers found</h3>
@@ -69,7 +71,7 @@ export default function Teachers() {
         </GlassCard>
       ) : (
         <div className="grid">
-          {list.map((t) => (
+          {currentList.map((t) => (
             <GlassCard key={t.id} className="person">
               <Avatar user={t} size={54} />
               <div className="who">

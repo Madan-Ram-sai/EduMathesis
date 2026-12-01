@@ -5,11 +5,13 @@ import { assertUuid, paging } from "../utils/validate.js";
 import {
   createCommunityService,
   createJoinCodeService,
+  deleteCommunityService,
   getCommunityDetailsService,
   joinCommunityByCodeService,
   leaveCommunityService,
   listCommunitiesForUserService,
   listMembersService,
+  removeCommunityMemberService,
 } from "../services/community.service.js";
 
 const ok = (res, code, data, message) => res.status(code).json(new ApiResponse(code, data, message));
@@ -43,4 +45,14 @@ export const joinWithCode = asyncHandler(async (req, res) => {
 export const leaveCommunity = asyncHandler(async (req, res) => {
   await leaveCommunityService(req.user, assertUuid(req.params.id, "community id"));
   ok(res, 200, {}, "You left the community");
+});
+
+export const removeCommunityMember = asyncHandler(async (req, res) => {
+  await removeCommunityMemberService(req.params.id, req.params.userId);
+  ok(res, 200, {}, "Member removed from the community");
+});
+
+export const deleteCommunity = asyncHandler(async (req, res) => {
+  await deleteCommunityService(req.params.id);
+  ok(res, 200, {}, "Community deleted");
 });
