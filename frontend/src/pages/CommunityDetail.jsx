@@ -8,6 +8,7 @@ import {
   getCommunity,
   getCommunityMembers,
   leaveCommunity,
+  listCommunities,
 } from "../api/communities";
 import {
   createCommunityPost,
@@ -35,6 +36,7 @@ export default function CommunityDetail() {
   const { user } = useAuth();
   const toast = useToast();
   const [communityState, setCommunityState] = useState({ id: null, community: null, error: "" });
+  const [communitiesState, setCommunitiesState] = useState({ items: null, error: "" });
   const [feedState, setFeedState] = useState({ key: "", items: null, nextCursor: null, error: "" });
   const [feedType, setFeedType] = useState("");
   const [feedVersion, setFeedVersion] = useState(0);
@@ -56,6 +58,16 @@ export default function CommunityDetail() {
   const [codeOptions, setCodeOptions] = useState({ expiresInDays: "7", maxUses: "" });
   const feedKey = JSON.stringify([id, feedType, feedVersion]);
   const memberKey = JSON.stringify([id, memberPage, memberQuery, memberRole]);
+
+  useEffect(() => {
+    let active = true;
+    listCommunities()
+      .then((items) => active && setCommunitiesState({ items, error: "" }))
+      .catch((e) => active && setCommunitiesState({ items: null, error: msg(e) }));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -235,65 +247,61 @@ export default function CommunityDetail() {
   if (!community) return <div className="skel" />;
 
   return (
-    <div className="community-page">
-      <Link to="/communities" className="community-back"><ArrowLeft size={16} /> All communities</Link>
-      <GlassCard className="community-detail-heading">
-        <div className="community-heading-main">
-          <span className="community-eyebrow"><Users size={15} /> Community</span>
-          <h1>{community.name}</h1>
-          <p>{community.description || "A place to learn and share together."}</p>
-          <small>{community.memberCount} members · Created {fmtDate(community.createdAt)}</small>
+    <div className="community-shell">
+      <aside className="community-sidebar">
+        <h2><Users size={18} /> Communities</h2>
+        {communitiesState.error ? (
+          <Alert>{communitiesState.error}</Alert>
+        ) : communitiesState.items?.length ? (
+          <nav aria-label="Communities" className="community-sidebar-list">
+            {communitiesState.items.map((item) => {
+              const isCurrent = item.id === id;
+              return (
+                <Link
+                  key={item.id}
+                  to={`/communities/${item.id}`}
+                  className={`community-sidebar-item${isCurrent ? " active" : ""}`}
+                  aria-current={isCurrent ? "page" : undefined}
+                >
+                  <span className="community-sidebar-icon" aria-hidden="true">{item.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="community-sidebar-name">{item.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        ) : communitiesState.items ? (
+          <p className="community-sidebar-status">No other communities yet.</p>
+        ) : (
+          <p className="community-sidebar-status">Loading communities…</p>
+        )}
+      </aside>
+
+      <div className="community-page">
+        <Link to="/communities" className="community-back"><ArrowLeft size={16} /> All communities</Link>
+        <GlassCard className="community-detail-heading">
+          <div className="community-heading-main">
+            <span className="community-eyebrow"><Users size={15} /> Community</span>
+            <h1>{community.name}</h1>
+            <p>{community.description || "A place to learn and share together."}</p>
+            <small>{community.memberCount} members · Created {fmtDate(community.createdAt)}</small>
+          </div>
+          <div className="community-heading-actions">
+            {community.joinedAt && <Button className="sm" variant="ghost" onClick={leave} loading={working === "leave"} disabled={!!working} icon={<DoorOpen size={16} />}>Leave</Button>}
+            {community.joinedAt && <span className="community-joined">Joined {fmtDate(community.joinedAt)}</span>}
+          </div>
+        </GlassCard>
+
+        {actionError && <Alert>{actionError}</Alert>}
+
+        <div className="community-tabs" role="tablist" aria-label="Community sections">
+          <button type="button" role="tab" aria-selected={activeTab === "feed"} className={activeTab === "feed" ? "on" : ""} onClick={() => setActiveTab("feed")}><MessageSquare size={16} /> Feed</button>
+          {canWrite && <button type="button" role="tab" aria-selected={activeTab === "create"} className={activeTab === "create" ? "on" : ""} onClick={() => setActiveTab("create")}><Plus size={16} /> Create</button>}
+          <button type="button" role="tab" aria-selected={activeTab === "members"} className={activeTab === "members" ? "on" : ""} onClick={() => setActiveTab("members")}><Users size={16} /> Members</button>
         </div>
-        <div className="community-heading-actions">
-          {community.joinedAt && <Button className="sm" variant="ghost" onClick={leave} loading={working === "leave"} disabled={!!working} icon={<DoorOpen size={16} />}>Leave</Button>}
-          {community.joinedAt && <span className="community-joined">Joined {fmtDate(community.joinedAt)}</span>}
-        </div>
-      </GlassCard>
 
-      {actionError && <Alert>{actionError}</Alert>}
-
-      <div className="community-tabs" role="tablist" aria-label="Community sections">
-        <button type="button" role="tab" aria-selected={activeTab === "feed"} className={activeTab === "feed" ? "on" : ""} onClick={() => setActiveTab("feed")}><MessageSquare size={16} /> Feed</button>
-        <button type="button" role="tab" aria-selected={activeTab === "members"} className={activeTab === "members" ? "on" : ""} onClick={() => setActiveTab("members")}><Users size={16} /> Members</button>
-      </div>
-
-      {activeTab === "feed" ? (
+        {activeTab === "feed" ? (
         <div className="community-layout">
           <section className="community-feed">
-            {canWrite && (
-              <GlassCard className="community-composer">
-                <h2>Share with your community</h2>
-                <form className="form" onSubmit={publishPost}>
-                  <label className="community-select-label" htmlFor="post-type">Post type</label>
-                  <select id="post-type" className="community-select" value={postType} onChange={(e) => setPostType(e.target.value)}>
-                    <option value="general">General</option>
-                    <option value="doubt">Question / doubt</option>
-                    {isTeacherHere && <option value="announcement">Announcement</option>}
-                  </select>
-                  <Field label="Your post" as="textarea" rows={4} maxLength={5000} value={postBody} onChange={(e) => setPostBody(e.target.value)} placeholder="Share an update or ask a question..." required />
-                  <div className="community-form-footer">
-                    <small>{postBody.length}/5000</small>
-                    <Button className="sm" type="submit" loading={working === "post"} disabled={!!working || !postBody.trim()} icon={<Send size={16} />}>Post</Button>
-                  </div>
-                </form>
-                {isTeacherHere && (
-                  <form className="form video-form" onSubmit={publishVideo}>
-                    <h3><Video size={18} /> Publish a lesson video</h3>
-                    <Field label="Video title" value={video.title} onChange={(e) => setVideo((v) => ({ ...v, title: e.target.value }))} maxLength={200} required />
-                    <Field label="Description" as="textarea" rows={2} value={video.description} onChange={(e) => setVideo((v) => ({ ...v, description: e.target.value }))} maxLength={2000} />
-                    <label className="community-file">
-                      <span>{video.file?.name || "Choose a video file"}</span>
-                      <input ref={videoInputRef} type="file" accept="video/*" onChange={(e) => setVideo((v) => ({ ...v, file: e.target.files?.[0] || null }))} required />
-                    </label>
-                    <div className="community-form-footer">
-                      <small>{working === "video" ? `Uploading ${uploadProgress}%` : "Video uploads securely to Cloudinary."}</small>
-                      <Button className="sm" type="submit" loading={working === "video"} disabled={!!working || !video.title.trim() || !video.file} icon={<Video size={16} />}>Publish video</Button>
-                    </div>
-                  </form>
-                )}
-              </GlassCard>
-            )}
-
             {feedError && <Alert>{feedError}</Alert>}
             <div className="community-feed-heading">
               <h2>Community feed</h2>
@@ -349,7 +357,41 @@ export default function CommunityDetail() {
             )}
           </aside>
         </div>
-      ) : (
+      ) : activeTab === "create" && canWrite ? (
+        <section className="community-create">
+          <GlassCard className="community-composer">
+            <h2>Share with your community</h2>
+            <form className="form" onSubmit={publishPost}>
+              <label className="community-select-label" htmlFor="post-type">Post type</label>
+              <select id="post-type" className="community-select" value={postType} onChange={(e) => setPostType(e.target.value)}>
+                <option value="general">General</option>
+                <option value="doubt">Question / doubt</option>
+                {isTeacherHere && <option value="announcement">Announcement</option>}
+              </select>
+              <Field label="Your post" as="textarea" rows={4} maxLength={5000} value={postBody} onChange={(e) => setPostBody(e.target.value)} placeholder="Share an update or ask a question..." required />
+              <div className="community-form-footer">
+                <small>{postBody.length}/5000</small>
+                <Button className="sm" type="submit" loading={working === "post"} disabled={!!working || !postBody.trim()} icon={<Send size={16} />}>Post</Button>
+              </div>
+            </form>
+            {isTeacherHere && (
+              <form className="form video-form" onSubmit={publishVideo}>
+                <h3><Video size={18} /> Publish a lesson video</h3>
+                <Field label="Video title" value={video.title} onChange={(e) => setVideo((v) => ({ ...v, title: e.target.value }))} maxLength={200} required />
+                <Field label="Description" as="textarea" rows={2} value={video.description} onChange={(e) => setVideo((v) => ({ ...v, description: e.target.value }))} maxLength={2000} />
+                <label className="community-file">
+                  <span>{video.file?.name || "Choose a video file"}</span>
+                  <input ref={videoInputRef} type="file" accept="video/*" onChange={(e) => setVideo((v) => ({ ...v, file: e.target.files?.[0] || null }))} required />
+                </label>
+                <div className="community-form-footer">
+                  <small>{working === "video" ? `Uploading ${uploadProgress}%` : "Video uploads securely to Cloudinary."}</small>
+                  <Button className="sm" type="submit" loading={working === "video"} disabled={!!working || !video.title.trim() || !video.file} icon={<Video size={16} />}>Publish video</Button>
+                </div>
+              </form>
+            )}
+          </GlassCard>
+        </section>
+        ) : (
         <section className="community-members">
           <GlassCard className="community-members-tools">
             <div>
@@ -394,7 +436,8 @@ export default function CommunityDetail() {
             <GlassCard className="empty"><Users size={34} /><h3>No members found</h3><p>Try another search or role filter.</p></GlassCard>
           )}
         </section>
-      )}
+        )}
+      </div>
     </div>
   );
 }
