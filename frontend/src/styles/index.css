@@ -39,7 +39,7 @@
 
 /* dark = deep navy / indigo (no dark green or red) */
 [data-theme="dark"] {
-  --bg: #0b1226;
+  --bg: #0b0b0d;
   --ink: #eef2ff;
   --ink-2: #aab5da;
   --ink-3: #7480a8;
@@ -69,7 +69,7 @@ html[data-theme="dark"]:has(.app-page) {
   --navy: #17181b;
   --btn-ink: #141518;
 
-  --bg: #202124;
+  --bg: #111214;
   --ink: #e8eaed;
   --ink-2: #bdc1c6;
   --ink-3: #9aa0a6;
@@ -105,6 +105,7 @@ html[data-theme="dark"]:has(.app-page) .app-page[data-page="home"] {
   --f-hand: "Caveat", "Segoe Script", cursive;
   --a: var(--sun);
   --a2: var(--coral);
+  --request: #e879f9;
 }
 
 /* ============ each page gets its own colour combo ============ */
@@ -115,13 +116,14 @@ html[data-theme="dark"]:has(.app-page) .app-page[data-page="home"] {
 [data-page="change"]   { --a: var(--rose);  --a2: var(--sun);   --b1: var(--rose);  --b2: var(--sun);   --b3: var(--lilac); --b4: var(--sky); }
 [data-page="profile"]  { --a: var(--sky);   --a2: var(--mint);  --b1: var(--sky);   --b2: var(--mint);  --b3: var(--lilac); --b4: var(--rose); }
 [data-page="home"]     { --a: var(--sun);   --a2: var(--coral); --b1: var(--sun);   --b2: var(--coral); --b3: var(--lilac); --b4: var(--sky); }
+[data-page="requests"] { --a: var(--request); --a2: #c084fc; --b1: var(--request); --b2: #c084fc; --b3: #a855f7; --b4: #f0abfc; }
 
 /* ============ base ============ */
 *,
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { font-size: 13px; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
@@ -169,21 +171,7 @@ img { max-width: 100%; }
 .blobs i:nth-child(3) { width: 34vmax; height: 34vmax; right: -8vmax; top: -14vmax; background: var(--b3); animation-delay: -13s; }
 .blobs i:nth-child(4) { width: 34vmax; height: 34vmax; left: -8vmax; bottom: -12vmax; background: var(--b4); animation-delay: -3s; }
 .app-page .blobs i { opacity: 0.2; }
-/* in dark mode every blob is pulled toward navy/indigo so nothing reads red or green */
-[data-theme="dark"] .blobs i:nth-child(1) { background: color-mix(in srgb, var(--b1) 40%, #3a4fbf); }
-[data-theme="dark"] .blobs i:nth-child(2) { background: color-mix(in srgb, var(--b2) 40%, #5b4fd6); }
-[data-theme="dark"] .blobs i:nth-child(3) { background: color-mix(in srgb, var(--b3) 45%, #4d63d6); }
-[data-theme="dark"] .blobs i:nth-child(4) { background: color-mix(in srgb, var(--b4) 45%, #3a4fbf); }
-[data-theme="dark"] .blobs::before,
-[data-theme="dark"] .blobs::after { content: ""; position: absolute; border-radius: 50%; filter: blur(90px); }
-[data-theme="dark"] .blobs::before { width: 50vmax; height: 50vmax; left: -18vmax; top: -18vmax; background: #3a4fbf; opacity: 0.5; }
-[data-theme="dark"] .blobs::after { width: 46vmax; height: 46vmax; right: -14vmax; bottom: -14vmax; background: #6d4fd6; opacity: 0.38; }
-html[data-theme="dark"]:has(.app-page) .blobs i:nth-child(1) { background: color-mix(in srgb, var(--b1) 62%, #181a20); }
-html[data-theme="dark"]:has(.app-page) .blobs i:nth-child(2) { background: color-mix(in srgb, var(--b2) 62%, #181a20); }
-html[data-theme="dark"]:has(.app-page) .blobs i:nth-child(3) { background: color-mix(in srgb, var(--b3) 62%, #181a20); }
-html[data-theme="dark"]:has(.app-page) .blobs i:nth-child(4) { background: color-mix(in srgb, var(--b4) 62%, #181a20); }
-html[data-theme="dark"]:has(.app-page) .blobs::before { background: #51477c; opacity: 0.16; }
-html[data-theme="dark"]:has(.app-page) .blobs::after { background: #365b5a; opacity: 0.13; }
+[data-theme="dark"] .blobs { display: none; }
 
 @keyframes drift {
   from { transform: translate3d(0, 0, 0) scale(1); }

@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react";
-import { Search, Users } from "lucide-react";
-import { searchTeachers } from "../api/auth";
+import { GraduationCap, Search, Users } from "lucide-react";
+import { demoteTeacher, searchTeachers } from "../api/auth";
 import { msg } from "../api/http";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import GlassCard from "../components/ui/GlassCard";
 import Avatar from "../components/ui/Avatar";
 import { Field } from "../components/ui/Field";
+import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 
 export default function Teachers() {
+  const { user } = useAuth();
+  const toast = useToast();
   const [q, setQ] = useState("");
   const [list, setList] = useState(null); // null = loading
   const [err, setErr] = useState("");
+  const [working, setWorking] = useState(null);
 
   // debounced search; ignore stale responses
   useEffect(() => {
@@ -26,6 +32,20 @@ export default function Teachers() {
       clearTimeout(t);
     };
   }, [q]);
+
+  const changeToStudent = async (teacher) => {
+    if (!window.confirm(`Change ${teacher.name}'s role to student? Their teacher permissions will be removed.`)) return;
+    setWorking(teacher.id);
+    try {
+      await demoteTeacher(teacher.id);
+      setList((current) => current?.filter((item) => item.id !== teacher.id) ?? current);
+      toast.ok(`${teacher.name} is now a student`);
+    } catch (error) {
+      toast.err(msg(error));
+    } finally {
+      setWorking(null);
+    }
+  };
 
   return (
     <>
@@ -57,6 +77,19 @@ export default function Teachers() {
                 {t.username && <small>@{t.username}</small>}
                 {t.bio && <p>{t.bio}</p>}
               </div>
+              {user.role === "admin" && t.role === "teacher" && (
+                <Button
+                  type="button"
+                  className="sm"
+                  variant="ghost"
+                  loading={working === t.id}
+                  disabled={!!working}
+                  onClick={() => changeToStudent(t)}
+                  icon={<GraduationCap size={16} />}
+                >
+                  Set as student
+                </Button>
+              )}
             </GlassCard>
           ))}
         </div>

@@ -24,8 +24,10 @@ export const deleteAvatar = () => http.delete("/users/avatar").then(data);
 
 /* ---------- teachers ---------- */
 export const requestTeacher = () => http.post("/teacher-requests").then(data);
+export const getMyTeacherRequest = () => http.get("/teacher-requests/me").then(data);
 export const searchTeachers = (q = "", limit = 20, offset = 0) =>
   http.get("/users/teachers/search", { params: { q, limit, offset } }).then(data);
+export const demoteTeacher = (id) => http.patch(`/users/${id}/demote-teacher`).then(data);
 
 /* ---------- admin ---------- */
 export const teacherRequests = (params) => http.get("/teacher-requests", { params }).then(data);

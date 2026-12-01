@@ -60,10 +60,10 @@ export default function Home() {
       <GlassCard className="hero">
         <div>
           <h1>
-            {greeting()}, {user.name.split(" ")[0]} 👋
+            {greeting()}, {user.name.split(" ")[0]}
             <span className={`role ${user.role}`}>{user.role}</span>
           </h1>
-          <p>Communities, videos, assignments and chat are on their way. Until then, make your profile shine.</p>
+          <p>Join your communities, share questions, and learn from videos posted by your teachers.</p>
           {pct < 100 && (
             <ul className="checklist">
               {checks.map((c) => (
@@ -81,17 +81,16 @@ export default function Home() {
       <div className="grid">
         <Tile to="/profile" icon={User} title="Your profile" text="Update your name, photo, username and bio." tint="var(--sky)" />
         <Tile to="/teachers" icon={Search} title="Find teachers" text="Search teachers by name, username or email." tint="var(--lilac)" />
+        <Tile to="/communities" icon={Users} title="Communities" text="Open your classes, ask questions and watch lesson videos." tint="var(--mint)" />
         <Tile to="/change-password" icon={KeyRound} title="Change password" text="Keep your account safe. Takes ten seconds." tint="var(--rose)" />
         {user.role === "admin" && (
-          <Tile to="/admin/teacher-requests" icon={ShieldCheck} title="Teacher requests" text="Approve or reject people who want to teach." tint="var(--mint)" />
+          <Tile to="/admin/teacher-requests" icon={ShieldCheck} title="Teacher requests" text="Approve or reject people who want to teach." tint="var(--request)" />
         )}
       </div>
 
       <h2 className="section-title">Coming soon</h2>
       <div className="grid">
         {[
-          ["Communities", "Classrooms and study groups.", "var(--coral)"],
-          ["Videos", "Lectures from your teachers.", "var(--sun)"],
           ["Assignments", "Submit work, get graded.", "var(--mint)"],
           ["Chat", "Message classmates and teachers.", "var(--sky)"],
         ].map(([t, p, c]) => (

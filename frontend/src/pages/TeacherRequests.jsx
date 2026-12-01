@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, ShieldCheck, X } from "lucide-react";
 import { reviewTeacherRequest, teacherRequests } from "../api/auth";
 import { msg } from "../api/http";
@@ -54,31 +55,53 @@ export default function TeacherRequests() {
 
       {list === null ? (
         <div className="grid">{[0, 1, 2].map((i) => <div key={i} className="skel" />)}</div>
-      ) : list.length === 0 ? (
-        <GlassCard className="empty">
-          <ShieldCheck size={36} />
-          <h3>Nothing here</h3>
-          <p>No pending teacher requests right now.</p>
-        </GlassCard>
       ) : (
-        <div className="grid">
-          {list.map((r) => (
-            <GlassCard key={r.id} className="person">
-              <Avatar user={r.user} size={54} />
-              <div className="who">
-                <b>{r.user?.name} <span className={`status ${r.status}`}>{r.status}</span></b>
-                <small>{r.user?.email}</small>
-                <small>Requested {fmtDate(r.createdAt)}</small>
-                {r.user?.bio && <p>{r.user.bio}</p>}
-                {r.status === "pending" && (
-                  <div className="actions">
-                    <Button className="sm" loading={working === r.id + "approved"} disabled={!!working} onClick={() => review(r, "approved")} icon={<Check size={16} />}>Approve</Button>
-                    <Button className="sm" variant="ghost" loading={working === r.id + "rejected"} disabled={!!working} onClick={() => review(r, "rejected")} icon={<X size={16} />}>Reject</Button>
-                  </div>
-                )}
-              </div>
-            </GlassCard>
-          ))}
+        <div className="grid teacher-request-grid">
+          <AnimatePresence initial={false}>
+            {list.length === 0 ? (
+              <GlassCard as={motion.div} key="empty" className="empty teacher-request-empty" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                <ShieldCheck size={36} />
+                <h3>Nothing here</h3>
+                <p>No pending teacher requests right now.</p>
+              </GlassCard>
+            ) : list.map((r) => {
+                const decision = working === r.id + "approved" ? "approved" : working === r.id + "rejected" ? "rejected" : null;
+                return (
+                  <GlassCard
+                    as={motion.div}
+                    key={r.id}
+                    className="person teacher-request-card"
+                    layout
+                    initial={false}
+                    animate={decision === "approved" ? { y: [0, -5, 0], scale: [1, 1.015, 1] } : decision === "rejected" ? { x: [0, 8, -8, 0] } : { x: 0, y: 0, scale: 1 }}
+                    exit={decision === "approved" ? { opacity: 0, scale: 0.88, y: -16 } : { opacity: 0, x: 36, rotate: 3 }}
+                    transition={{ duration: 0.35, ease: "easeInOut" }}
+                  >
+                    {decision && (
+                      <motion.span
+                        className={`teacher-request-review-glow ${decision}`}
+                        aria-hidden="true"
+                        animate={{ opacity: [0, 0.9, 0] }}
+                        transition={{ duration: 0.8, repeat: Infinity, ease: "easeInOut" }}
+                      />
+                    )}
+                    <Avatar user={r.user} size={54} />
+                    <div className="who">
+                      <b>{r.user?.name || "Unknown user"} <span className={`status ${r.status}`}>{r.status}</span></b>
+                      <small>{r.user?.email}</small>
+                      <small>Requested {fmtDate(r.createdAt)}</small>
+                      {r.user?.bio && <p>{r.user.bio}</p>}
+                    </div>
+                    {r.status === "pending" && (
+                      <div className="actions teacher-request-actions">
+                        <Button className="sm" loading={working === r.id + "approved"} disabled={!!working} onClick={() => review(r, "approved")} icon={<Check size={16} />}>Approve</Button>
+                        <Button className="sm" variant="ghost" loading={working === r.id + "rejected"} disabled={!!working} onClick={() => review(r, "rejected")} icon={<X size={16} />}>Reject</Button>
+                      </div>
+                    )}
+                  </GlassCard>
+                );
+              })}
+          </AnimatePresence>
         </div>
       )}
       {total > 20 && (

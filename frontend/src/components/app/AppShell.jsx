@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Sparkles, User } from "lucide-react";
+import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "../ui/Logo";
 import Blobs from "../ui/Blobs";
@@ -15,21 +15,25 @@ const pages = {
   "/choose-teacher": "forgot",
   "/change-password": "change",
   "/become-teacher": "reset",
-  "/admin/teacher-requests": "reset",
+  "/admin/teacher-requests": "requests",
+  "/communities": "community",
 };
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
+  const page = pathname.startsWith("/communities/") || pathname.startsWith("/content/")
+    ? "community"
+    : pages[pathname] || "home";
   const nav = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [openForLocation, setOpenForLocation] = useState(null);
+  const open = openForLocation === locationKey;
   const menu = useRef(null);
 
-  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
-    const off = (e) => !menu.current?.contains(e.target) && setOpen(false);
-    const esc = (e) => e.key === "Escape" && setOpen(false);
+    const off = (e) => !menu.current?.contains(e.target) && setOpenForLocation(null);
+    const esc = (e) => e.key === "Escape" && setOpenForLocation(null);
     document.addEventListener("pointerdown", off);
     document.addEventListener("keydown", esc);
     return () => {
@@ -44,13 +48,14 @@ export default function AppShell() {
   };
 
   return (
-    <div className="page app-page" data-page={pages[pathname] || "home"}>
+    <div className="page app-page" data-page={page}>
       <Blobs />
       <header className="topbar glass">
         <Logo />
         <nav className="topnav" aria-label="Main">
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/teachers"><Search size={15} /> Teachers</NavLink>
+          <NavLink to="/communities"><Users size={15} /> Communities</NavLink>
           {user.role === "admin" && (
             <NavLink to="/admin/teacher-requests"><ShieldCheck size={15} /> Requests</NavLink>
           )}
@@ -58,7 +63,7 @@ export default function AppShell() {
         <div className="topright">
           <ThemeToggle />
           <div className="menu" ref={menu}>
-            <button type="button" className="me-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
+            <button type="button" className="me-btn" onClick={() => setOpenForLocation(open ? null : locationKey)} aria-expanded={open} aria-haspopup="menu">
               <Avatar user={user} size={34} />
               <span className="me-name">{user.name.split(" ")[0]}</span>
               <ChevronDown size={16} />
