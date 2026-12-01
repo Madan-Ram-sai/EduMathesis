@@ -13,6 +13,7 @@ import {
   storeRefreshToken,
 } from "./token.service.js";
 import { generateAndSendVerificationEmail } from "./email-verification.service.js";
+import { assertUuid } from "../utils/validate.js";
 
 const defaultAvatars = Array.from(
   { length: 40 },
@@ -510,6 +511,23 @@ const getUserProfileService = async (userId) => {
   return user;
 };
 
+const demoteTeacherToStudentService = async (userId) => {
+  assertUuid(userId, "user id");
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, role: "teacher", deletedAt: null },
+    data: { role: "student" },
+  });
+
+  if (count !== 1) {
+    const user = await getActiveUserById(userId);
+    if (!user) throw new ApiError(404, "User not found");
+    if (user.role === "admin") throw new ApiError(403, "Admin roles cannot be changed here");
+    throw new ApiError(409, "Only users with the teacher role can be changed to students");
+  }
+
+  return prisma.user.findUnique({ where: { id: userId }, select: pubSel });
+};
+
 export {
   registerUserService,
   loginUserService,
@@ -523,4 +541,5 @@ export {
   reviewTeacherRequestService,
   searchTeachersService,
   getUserProfileService,
+  demoteTeacherToStudentService,
 };

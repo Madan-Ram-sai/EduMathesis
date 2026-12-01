@@ -16,8 +16,10 @@ import {
   changePassword,
   searchTeachers,
   getUserById,
+  demoteTeacherToStudent,
 } from "../controllers/user.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { requireRole } from "../middlewares/role.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
 const router = Router();
@@ -74,6 +76,7 @@ router.route("/avatar").patch(
 router.route("/logout").post(logoutUser);
 router.route("/change-password").post(changePassword);
 router.route("/teachers/search").get(searchTeachers);
+router.route("/:id/demote-teacher").patch(requireRole("admin"), demoteTeacherToStudent);
 router.route("/:id").get(getUserById);
 
 export default router;

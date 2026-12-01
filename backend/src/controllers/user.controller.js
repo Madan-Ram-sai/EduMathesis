@@ -15,6 +15,7 @@ import {
   reviewTeacherRequestService,
   searchTeachersService,
   getUserProfileService,
+  demoteTeacherToStudentService,
 } from "../services/user.service.js";
 import { exchangeCodeForProfile } from "../services/oauth.provider.service.js";
 import {
@@ -367,6 +368,13 @@ const getUserById = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, user, "User details retrieved successfully"));
 });
 
+const demoteTeacherToStudent = asyncHandler(async (req, res) => {
+  const user = await demoteTeacherToStudentService(req.params.id);
+  return res
+    .status(200)
+    .json(new ApiResponse(200, user, "Teacher role changed to student"));
+});
+
 export {
   registerUser,
   verifyEmail,
@@ -387,4 +395,5 @@ export {
   reviewTeacherRequest,
   searchTeachers,
   getUserById,
+  demoteTeacherToStudent,
 };
