@@ -48,6 +48,7 @@ export default function App() {
           <Route path="/content/:id" element={<ContentDetail />} />
           <Route element={<RequireRole roles={["admin"]} />}>
             <Route path="/admin" element={<AdminHub />} />
+            <Route path="/admin/communities/:communityId/members" element={<AdminHub />} />
             <Route path="/admin/teacher-requests" element={<Navigate to="/admin?section=requests" replace />} />
           </Route>
         </Route>
