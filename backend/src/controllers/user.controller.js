@@ -40,9 +40,7 @@ const getUserByEmail = async (email)=>{
     }
   })
 } 
-/**
- * Register user controller
- */
+
 const registerUser = asyncHandler(async (req, res) => {
   const { name, username, email, password, bio } = req.body;
   const avatarLocalPath = req.file?.path || req.files?.avatar?.[0]?.path;
@@ -65,9 +63,6 @@ const registerUser = asyncHandler(async (req, res) => {
   );
 });
 
-/**
- * Verify email controller
- */
 const verifyEmail = asyncHandler(async (req, res) => {
   const token = req.query.token || req.body?.token;
 
@@ -78,9 +73,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "Email verified successfully. You may now log in."));
 });
 
-/**
- * Resend verification email controller
- */
+
 const resendVerificationEmail = asyncHandler(async (req, res) => {
   const { email } = req.body || {};
 
@@ -106,9 +99,7 @@ const resendVerificationEmail = asyncHandler(async (req, res) => {
   );
 });
 
-/**
- * Login user controller
- */
+
 const loginUser = asyncHandler(async (req, res) => {
   const { email, username, password } = req.body;
 
@@ -121,9 +112,7 @@ const loginUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, loggedData, "User logged in successfully"));
 });
 
-/**
- * OAuth Login / Registration controller (Google / GitHub)
- */
+
 const oauthLogin = asyncHandler(async (req, res) => {
   const { provider, code, redirectUri } = req.body;
 
@@ -138,9 +127,7 @@ const oauthLogin = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, oauthData, "OAuth authentication successful"));
 });
 
-/**
- * Refresh user session token controller
- */
+
 const refreshSession = asyncHandler(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
@@ -153,9 +140,6 @@ const refreshSession = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, sessionData, "Access token refreshed successfully"));
 });
 
-/**
- * Logout user controller
- */
 const logoutUser = asyncHandler(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
@@ -168,9 +152,7 @@ const logoutUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "User logged out successfully"));
 });
 
-/**
- * Forgot password request controller
- */
+
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body || {};
 
@@ -195,9 +177,6 @@ const forgotPassword = asyncHandler(async (req, res) => {
   );
 });
 
-/**
- * Reset password via token controller
- */
 const resetPassword = asyncHandler(async (req, res) => {
   const token = req.query.token || req.body?.token;
   const { newPassword } = req.body || {};
@@ -209,9 +188,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "Password reset successfully. You can now log in with your new password."));
 });
 
-/**
- * Get current logged-in user profile controller
- */
+
 const getUserProfile = asyncHandler(async (req, res) => {
   const user = req.user;
   return res
