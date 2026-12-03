@@ -102,4 +102,39 @@ const getNotificationsService = async (userId, communityId, unreadOnly=false,lim
     };
 }
 
-export { sendNotificationService, getNotificationsService };
+const markNotificationReadService= async (notificationId ,userId) => {
+    if(!isValidUuid(notificationId)){
+        throw new ApiError(400,"Invalid notificationId");
+    }
+    
+    if(!isValidUuid(userId)){
+        throw new ApiError(400,"Invalid UserId");
+    }
+
+    try {
+        prisma.notification.update({
+            where: {id:notificationId },
+            data:{
+                isRead:true
+            }
+        });
+    } catch (err) {
+        if(err.code === 'P2025'){
+            throw new ApiError(404,"Notification not found");
+        }
+    }
+
+    //other way const result = await prisma.notification.updateMany({ 
+    // where: {
+    //       id: notificationId,
+    //       userId,
+    //     },
+    //     data: { isRead: true },
+    //   });
+
+    //   if (result.count === 0) {
+    //     Error('Notification not found');..
+
+}
+
+export { sendNotificationService, getNotificationsService ,markNotificationReadService};

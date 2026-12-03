@@ -1,6 +1,10 @@
 import {asyncHandler} from "../utils/asyncHandler.js";
 import { ApiResponse } from "../utils/ApiError.js";
-import {sendNotificationService} from "../services/notifications.services.js"
+import {
+    sendNotificationService,
+    getNotificationsService,
+    markNotificationReadService
+} from "../services/notifications.services.js"
 import { ApiResponse } from "../utils/ApiResponse.js";
 
 const sendNotification = asyncHandler(async (req,res)=>{
@@ -13,6 +17,24 @@ const sendNotification = asyncHandler(async (req,res)=>{
     )
 });
 
+const listOfNotifcations = asyncHandler(async (req,res)=>{
+    const {userId,communityId,unreadOnly,limit,offset}=req.query;
 
+    const notifications = await getNotificationsService(userId,communityId,unreadOnly,limit,offset);
 
-export {sendNotification};
+    return res.status(200).json(
+        new ApiResponse(200,notifications,"notifications retrieved successfully")
+    )
+});
+
+const markNotificationRead = asyncHandler(async (req,res)=>{
+    const {notificationId,userId} = req.params;
+
+    await markNotificationReadService(notificationId,userId);
+
+    return res.status(200).json(
+        new ApiResponse(200,null,"notification marked as read successfully")
+    )
+});
+
+export {sendNotification,listOfNotifcations,markNotificationRead};
