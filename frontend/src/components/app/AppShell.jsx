@@ -7,10 +7,12 @@ import Logo from "../ui/Logo";
 import Blobs from "../ui/Blobs";
 import Avatar from "../ui/Avatar";
 import ThemeToggle from "../ui/ThemeToggle";
+import NotificationsBell from "./NotificationsBell";
 
 const pages = {
   "/": "home",
   "/profile": "profile",
+  "/notifications": "notifications",
   "/teachers": "forgot",
   "/choose-teacher": "forgot",
   "/change-password": "change",
@@ -60,6 +62,7 @@ export default function AppShell() {
           {user.role === "admin" && <NavLink to="/admin"><ShieldCheck size={15} /> Admin</NavLink>}
         </nav>
         <div className="topright">
+          <NotificationsBell />
           <ThemeToggle />
           <div className="menu" ref={menu}>
             <button type="button" className="me-btn" onClick={() => setOpenForLocation(open ? null : locationKey)} aria-expanded={open} aria-haspopup="menu">

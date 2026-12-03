@@ -1,0 +1,14 @@
+import http from "./http";
+
+const data = (response) => response.data.data;
+
+export const listNotifications = (params = {}) =>
+  http.get("/notifications", { params }).then(data);
+export const markNotificationRead = (id) =>
+  http.patch(`/notifications/${id}/read`).then(data);
+export const markAllNotificationsRead = (communityId) =>
+  http.patch("/notifications/read-all", null, {
+    params: communityId ? { communityId } : undefined,
+  }).then(data);
+export const deleteNotification = (id) =>
+  http.delete(`/notifications/${id}`).then(data);

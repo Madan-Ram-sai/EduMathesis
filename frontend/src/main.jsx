@@ -7,11 +7,13 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import { TeacherProvider } from "./context/TeacherContext";
+import { NotificationsProvider } from "./context/NotificationsContext";
 import "./styles/index.css";
 import "./styles/ui.css";
 import "./styles/auth.css";
 import "./styles/scene.css";
 import "./styles/app.css";
+import "./styles/notifications.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -21,7 +23,9 @@ createRoot(document.getElementById("root")).render(
           <ToastProvider>
             <TeacherProvider>
               <AuthProvider>
-                <App />
+                <NotificationsProvider>
+                  <App />
+                </NotificationsProvider>
               </AuthProvider>
             </TeacherProvider>
           </ToastProvider>
