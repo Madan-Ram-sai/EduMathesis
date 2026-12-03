@@ -18,6 +18,7 @@ import Communities from "./pages/Communities";
 import CommunityDetail from "./pages/CommunityDetail";
 import ContentDetail from "./pages/ContentDetail";
 import AdminHub from "./pages/AdminHub";
+import Notifications from "./pages/Notifications";
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/become-teacher" element={<BecomeTeacher />} />
