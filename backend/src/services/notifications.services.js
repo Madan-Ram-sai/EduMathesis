@@ -9,56 +9,82 @@ function isValidUuid(value) {
   return typeof value === "string" && UUID_REGEX.test(value);
 }
 
-//this is for sending notification to a user when a new assignment is posted, a new video is uploaded, a doubt is replied, a chat request is sent, or a teacher is approved. 
+//this creates notification records for events such as new videos or teacher approvals.
 // notification is created in the notification table and sent to the user via push notification.
 // notification is also sent to the community if the notification is related to a community.
 // notification is also sent to the user via email if the user has enabled email notifications.
-async function sendNotificationService({userId,type,refType,refId,communityId = null,message}) {
-    if (!isValidUuid(userId)) {
-        throw new ApiError(400, "Invalid userId");
+async function createNotificationService(notificationInput, db = prisma) {
+    const isBatch = Array.isArray(notificationInput);
+    const notifications = isBatch ? notificationInput : [notificationInput];
+    if (notifications.length === 0) {
+        throw new ApiError(400, "At least one notification is required");
     }
-    if(!isValidUuid(refId)){
-        throw new ApiError(400, "Invalid refId");
-    }
-    if(communityId !==null && communityId !== undefined && !isValidUuid(communityId)) {
-        throw new ApiError(400, "Invalid communityId");
-    }
-    if (!type || !refType || !message?.trim()) {
-        throw new ApiError(400, "Missing required fields");
+    if (notifications.some((notification) => !notification || typeof notification !== "object" || Array.isArray(notification))) {
+        throw new ApiError(400, "Invalid notification data");
     }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
+    for (const { userId, type, refType, refId, communityId, message } of notifications) {
+        if (!isValidUuid(userId)) {
+            throw new ApiError(400, "Invalid userId");
+        }
+        if (!isValidUuid(refId)) {
+            throw new ApiError(400, "Invalid refId");
+        }
+        if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
+            throw new ApiError(400, "Invalid communityId");
+        }
+        if (!type || !refType || typeof message !== "string" || !message.trim()) {
+            throw new ApiError(400, "Missing required fields");
+        }
+    }
+
+    const userIds = [...new Set(notifications.map(({ userId }) => userId))];
+    const users = await db.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true },
+    });
+    if (users.length !== userIds.length) {
         throw new ApiError(404, "Recipient not found");
     }
 
-    if (communityId) {
-        const community = await prisma.community.findUnique({
-        where: { id: communityId },
-        select: { id: true },
+    const communityIds = [
+        ...new Set(
+            notifications
+                .map(({ communityId }) => communityId)
+                .filter((communityId) => communityId != null),
+        ),
+    ];
+    if (communityIds.length) {
+        const communities = await db.community.findMany({
+            where: { id: { in: communityIds } },
+            select: { id: true },
         });
-        if (!community) {
-        throw new ApiError(404, "Community not found");
+        if (communities.length !== communityIds.length) {
+            throw new ApiError(404, "Community not found");
         }
     }
-    
-    const notification = await prisma.notification.create({
-        data: {
-            userId,
-            type,
-            refType,
-            refId,
-            communityId: communityId || null,
-            message: message.trim(),
-        },
+
+    const data = notifications.map(({ userId, type, refType, refId, communityId, message }) => ({
+        userId,
+        type,
+        refType,
+        refId,
+        communityId: communityId || null,
+        message: message.trim(),
+    }));
+
+    if (isBatch) {
+        return db.notification.createMany({ data });
+    }
+
+    return db.notification.create({
+        data: data[0],
         include: {
-        community: {
-            select: { id: true, name: true },
-        },
+            community: {
+                select: { id: true, name: true },
+            },
         },
     });
-
-    return notification;
 }
 
 // this is for getting notifications for a user. It will return the notifications in descending order of creation date. 
@@ -161,7 +187,7 @@ async function removeNotificationService(notificationId, userId) {
 }
 
 export {
-  sendNotificationService,
+  createNotificationService,
   getNotificationsService,
   markNotificationReadService,
   markAllNotificationsReadService,

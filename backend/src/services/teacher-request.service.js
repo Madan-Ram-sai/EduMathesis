@@ -1,6 +1,7 @@
 import { ApiError } from "../utils/ApiError.js";
 import { assertUuid } from "../utils/validate.js";
 import { prisma } from "../db/index.js";
+import { createNotificationService } from "./notifications.services.js";
 
 const personSelect = { id: true, name: true, username: true, email: true, avatarUrl: true, role: true };
 
@@ -61,15 +62,16 @@ export const reviewTeacherRequestService = async (admin, requestId, decision) =>
       if (target && target.role === "student") {
         await tx.user.update({ where: { id: req.userId }, data: { role: "teacher" } });
       }
-      await tx.notification.create({
-        data: {
+      await createNotificationService(
+        {
           userId: req.userId,
           type: "teacher_approved",
           refType: "teacher_request",
           refId: req.id,
           message: "Your teacher request was approved. You can now create join codes and upload content.",
         },
-      });
+        tx,
+      );
     }
     return { ...req, status: decision, reviewedBy: admin.id, reviewedAt };
   });

@@ -1,18 +1,18 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {
-  sendNotificationService,
+  createNotificationService,
   getNotificationsService,
   markNotificationReadService,
   markAllNotificationsReadService,
   removeNotificationService,
 } from "../services/notifications.services.js";
 
-const sendNotification = asyncHandler(async (req, res) => {
-  const notification = await sendNotificationService(req.body);
+const createNotification = asyncHandler(async (req, res) => {
+  const notification = await createNotificationService(req.body);
 
   return res.status(201).json(
-    new ApiResponse(201, notification, "notification sent successfully"),
+    new ApiResponse(201, notification, "notification created successfully"),
   );
 });
 
@@ -62,7 +62,7 @@ const removeNotification = asyncHandler(async (req, res) => {
 });
 
 export {
-  sendNotification,
+  createNotification,
   listOfNotifcations,
   markNotificationRead,
   markAllNotificationsRead,
