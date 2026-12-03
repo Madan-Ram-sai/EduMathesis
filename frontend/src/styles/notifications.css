@@ -137,11 +137,11 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--ink-3);
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 500;
 }
-.notification-meta time { flex: none; font-weight: 600; }
-.notification-copy p { margin-top: 5px; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.notification-meta time { flex: none; font-weight: 500; }
+.notification-copy p { margin-top: 5px; font-size: 1.08rem; font-weight: 500; overflow-wrap: anywhere; }
 .notification-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 .notification-actions button,
 .notification-open {
@@ -152,16 +152,33 @@
   border: 0;
   background: none;
   color: var(--ink-2);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 500;
   text-decoration: none;
+}
+.notification-open {
+  color: #1a1fae;
+}
+.notification-actions button:not(.notification-delete) {
+  color: #289a37;
 }
 .notification-actions button:hover,
 .notification-open:hover { color: var(--ink); }
 .notification-actions button:disabled { opacity: 0.55; cursor: wait; }
-.notification-actions .notification-delete { margin-left: auto; padding: 5px; border-radius: 8px; }
+.notification-actions .notification-delete {
+  margin-left: auto;
+  padding: 5px;
+  border-radius: 8px;
+  color: var(--bad);
+}
 .notification-actions .notification-delete:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
-.notification-unread-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--a2); }
+.notification-unread-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #1c96f3;
+}
 
 .notifications-state {
   display: grid;
