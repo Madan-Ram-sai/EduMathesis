@@ -59,7 +59,7 @@ function formatTime(value) {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function NotificationItem({ notification, busy, onMarkRead, onDelete }) {
+function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) {
   const details = typeDetails[notification.type] ?? {
     label: "Notification",
     icon: CircleHelp,
@@ -81,7 +81,11 @@ function NotificationItem({ notification, busy, onMarkRead, onDelete }) {
         <p>{notification.message}</p>
         <div className="notification-actions">
           {destination && (
-            <Link to={destination} className="notification-open">
+            <Link
+              to={destination}
+              className="notification-open"
+              onClick={() => !notification.isRead && onOpen(notification)}
+            >
               View details <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           )}
@@ -170,6 +174,17 @@ export default function Notifications() {
   const reload = () => setReloadKey((key) => key + 1);
   const handleRefresh = () => {
     reload();
+    refreshUnreadCount().catch(() => {});
+  };
+
+  const handleOpen = async (notification) => {
+    try {
+      await markNotificationRead(notification.id);
+    } catch (requestError) {
+      toast.err(msg(requestError));
+      return;
+    }
+
     refreshUnreadCount().catch(() => {});
   };
 
@@ -320,6 +335,7 @@ export default function Notifications() {
                 key={notification.id}
                 notification={notification}
                 busy={busyId === notification.id}
+                onOpen={handleOpen}
                 onMarkRead={handleMarkRead}
                 onDelete={handleDelete}
               />
