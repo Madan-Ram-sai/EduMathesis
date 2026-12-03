@@ -142,9 +142,28 @@ async function markAllNotificationsReadService(userId, communityId = null) {
   return { updatedCount: result.count };
 }
 
+async function removeNotificationService(notificationId, userId) {
+  if (!isValidUuid(notificationId)) {
+    throw new ApiError(400, "Invalid notificationId");
+  }
+  if (!isValidUuid(userId)) {
+    throw new ApiError(400, "Invalid userId");
+  }
+
+  const result = await prisma.notification.deleteMany({
+    where: { id: notificationId, userId },
+  });
+  if (result.count === 0) {
+    throw new ApiError(404, "Notification not found");
+  }
+
+  return { deletedCount: result.count };
+}
+
 export {
   sendNotificationService,
   getNotificationsService,
   markNotificationReadService,
   markAllNotificationsReadService,
+  removeNotificationService,
 };

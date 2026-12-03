@@ -5,6 +5,7 @@ import {
   getNotificationsService,
   markNotificationReadService,
   markAllNotificationsReadService,
+  removeNotificationService,
 } from "../services/notifications.services.js";
 
 const sendNotification = asyncHandler(async (req, res) => {
@@ -49,9 +50,21 @@ const markAllNotificationsRead = asyncHandler(async (req, res) => {
   );
 });
 
+const removeNotification = asyncHandler(async (req, res) => {
+  const result = await removeNotificationService(
+    req.params.notificationId,
+    req.user.id,
+  );
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "notification deleted successfully"),
+  );
+});
+
 export {
   sendNotification,
   listOfNotifcations,
   markNotificationRead,
   markAllNotificationsRead,
+  removeNotification,
 };
