@@ -1,13 +1,14 @@
-import { ApiError,ApiError } from "../utils/ApiError.js";
 import { prisma } from "../db/index.js";
-import {Notification_DEFAULTS, Notification_REF_TYPES} from "../constants.js";
+import { NOTIFICATION_DEFAULTS } from "../constants.js";
+import { ApiError } from "../utils/ApiError.js";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isValidUuid(value) {
-  return typeof value === 'string' && UUID_REGEX.test(value);
+  return typeof value === "string" && UUID_REGEX.test(value);
 }
+
 //this is for sending notification to a user when a new assignment is posted, a new video is uploaded, a doubt is replied, a chat request is sent, or a teacher is approved. 
 // notification is created in the notification table and sent to the user via push notification.
 // notification is also sent to the community if the notification is related to a community.
@@ -63,12 +64,12 @@ async function sendNotificationService({userId,type,refType,refId,communityId = 
 // this is for getting notifications for a user. It will return the notifications in descending order of creation date. 
 // It will also return the total count of notifications for the user. It will also return the notifications in paginated form. 
 // The limit and offset can be passed as query parameters. The default limit is 20 and the maximum limit is 100.
-const getNotificationsService = async (userId, communityId, unreadOnly=false,limit = Notification_DEFAULTS.LIMIT, offset = 0) => {
+const getNotificationsService = async (userId, communityId, unreadOnly=false,limit = NOTIFICATION_DEFAULTS.LIMIT, offset = 0) => {
     if (!isValidUuid(userId)) {
         throw new ApiError(400, "Invalid userId");
     }
-    if(limit < 1 || limit > Notification_DEFAULTS.MAX_LIMIT) {
-        throw new ApiError(400, `Limit must be between 1 and ${Notification_DEFAULTS.MAX_LIMIT}`);
+    if(limit < 1 || limit > NOTIFICATION_DEFAULTS.MAX_LIMIT) {
+        throw new ApiError(400, `Limit must be between 1 and ${NOTIFICATION_DEFAULTS.MAX_LIMIT}`);
     }
     if(offset < 0) {
         throw new ApiError(400, "Offset must be a positive integer");
@@ -81,26 +82,26 @@ const getNotificationsService = async (userId, communityId, unreadOnly=false,lim
     const whereClause = {
         userId,
         ...(communityId ?  { communityId }: {}),
-        ...(unreadOnly && { read: false }),
+        ...(unreadOnly && { isRead: false }),
     };
 
     const [notifications, totalCount, unreadCount] = await Promise.all([
         prisma.notification.findMany({
             where: whereClause,
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: "desc" },
             take: limit,
             skip: offset,
         }),
-        prisma.notification.count({ where: { userId } }),
-        prisma.notification.count({ where: { userId, read: false } }),
+        prisma.notification.count({ where: { userId, ...(communityId ? { communityId } : {}) } }),
+        prisma.notification.count({ where: { userId, ...(communityId ? { communityId } : {}), isRead: false } }),
     ]);
 
-    return { 
-        notifications, 
-        unreadCount,
-        totalCount
-    };
-}
+  return {
+    notifications,
+    unreadCount,
+    totalCount,
+  };
+};
 
 const markNotificationReadService= async (notificationId ,userId) => {
     if(!isValidUuid(notificationId)){
@@ -111,30 +112,39 @@ const markNotificationReadService= async (notificationId ,userId) => {
         throw new ApiError(400,"Invalid UserId");
     }
 
-    try {
-        prisma.notification.update({
-            where: {id:notificationId },
-            data:{
-                isRead:true
-            }
-        });
-    } catch (err) {
-        if(err.code === 'P2025'){
-            throw new ApiError(404,"Notification not found");
-        }
+    const result = await prisma.notification.updateMany({
+        where: { id: notificationId, userId },
+        data: { isRead: true },
+    });
+    if (result.count === 0) {
+        throw new ApiError(404, "Notification not found");
     }
-
-    //other way const result = await prisma.notification.updateMany({ 
-    // where: {
-    //       id: notificationId,
-    //       userId,
-    //     },
-    //     data: { isRead: true },
-    //   });
-
-    //   if (result.count === 0) {
-    //     Error('Notification not found');..
 
 }
 
-export { sendNotificationService, getNotificationsService ,markNotificationReadService};
+async function markAllNotificationsReadService(userId, communityId = null) {
+  if (!isValidUuid(userId)) {
+    throw new ApiError(400, "Invalid userId");
+  }
+  if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
+    throw new ApiError(400, "Invalid communityId");
+  }
+
+  const result = await prisma.notification.updateMany({
+    where: {
+      userId,
+      isRead: false,
+      ...(communityId ? { communityId } : {}),
+    },
+    data: { isRead: true },
+  });
+
+  return { updatedCount: result.count };
+}
+
+export {
+  sendNotificationService,
+  getNotificationsService,
+  markNotificationReadService,
+  markAllNotificationsReadService,
+};
