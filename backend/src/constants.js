@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = {
   DOUBT_REPLY: "doubt_reply",
   CHAT_REQUEST: "chat_request",
   TEACHER_APPROVED: "teacher_approved",
+  TEACHER_REJECTED: "teacher_rejected",
 };
 
 export const NOTIFICATION_REF_TYPES = { // which table the notification need to be searched in

@@ -56,6 +56,7 @@ enum NotificationType {
   doubt_reply
   chat_request
   teacher_approved
+  teacher_rejected
 }
 
 model User {

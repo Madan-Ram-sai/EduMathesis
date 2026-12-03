@@ -14,6 +14,8 @@ import {
 } from "./token.service.js";
 import { generateAndSendVerificationEmail } from "./email-verification.service.js";
 import { assertUuid } from "../utils/validate.js";
+import { createNotificationService } from "./notifications.services.js";
+import { NOTIFICATION_REF_TYPES, NOTIFICATION_TYPES } from "../constants.js";
 
 const defaultAvatars = Array.from(
   { length: 40 },
@@ -456,28 +458,50 @@ const reviewTeacherRequestService = async ({ requestId, adminId, status }) => {
   if (!["approved", "rejected"].includes(status)) {
     throw new ApiError(400, "Status must be either 'approved' or 'rejected'");
   }
- 
-  const request = await prisma.teacherRequest.findUnique({ where: { id: requestId } });
-  if (!request) {
-    throw new ApiError(404, "Teacher request not found");
-  }
 
-  if (request.status !== "pending") {
-    throw new ApiError(400, `Teacher request has already been ${request.status}`);
-  }
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.teacherRequest.findUnique({ where: { id: requestId } });
+    if (!request) {
+      throw new ApiError(404, "Teacher request not found");
+    }
 
-  // Update request status
-  const updatedRequest = await prisma.teacherRequest.update({
-    where: { id: requestId },
-    data: { status, reviewedBy: adminId, reviewedAt: new Date() },
+    if (request.status !== "pending") {
+      throw new ApiError(400, `Teacher request has already been ${request.status}`);
+    }
+
+    const reviewedAt = new Date();
+    const { count } = await tx.teacherRequest.updateMany({
+      where: { id: requestId, status: "pending" },
+      data: { status, reviewedBy: adminId, reviewedAt },
+    });
+    if (count !== 1) {
+      throw new ApiError(409, "Teacher request has already been reviewed");
+    }
+    const updatedRequest = await tx.teacherRequest.findUnique({ where: { id: requestId } });
+
+    if (status === "approved") {
+      await tx.user.update({ where: { id: request.userId }, data: { role: "teacher" } });
+    }
+
+    await createNotificationService(
+      {
+        userId: request.userId,
+        type:
+          status === "approved"
+            ? NOTIFICATION_TYPES.TEACHER_APPROVED
+            : NOTIFICATION_TYPES.TEACHER_REJECTED,
+        refType: NOTIFICATION_REF_TYPES.TEACHER_REQUEST,
+        refId: request.id,
+        message:
+          status === "approved"
+            ? "Your teacher request was approved. You can now create join codes and upload content."
+            : "Your teacher request was rejected.",
+      },
+      tx,
+    );
+
+    return updatedRequest;
   });
-
-  // On approval, update user's global role to teacher
-  if (status === "approved") {
-    await prisma.user.update({ where: { id: request.userId }, data: { role: "teacher" } });
-  }
-
-  return updatedRequest;
 };
 
 /* ============================================================

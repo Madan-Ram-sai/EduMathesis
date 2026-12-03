@@ -2,6 +2,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { assertUuid } from "../utils/validate.js";
 import { prisma } from "../db/index.js";
 import { createNotificationService } from "./notifications.services.js";
+import { NOTIFICATION_REF_TYPES, NOTIFICATION_TYPES } from "../constants.js";
 
 const personSelect = { id: true, name: true, username: true, email: true, avatarUrl: true, role: true };
 
@@ -62,17 +63,25 @@ export const reviewTeacherRequestService = async (admin, requestId, decision) =>
       if (target && target.role === "student") {
         await tx.user.update({ where: { id: req.userId }, data: { role: "teacher" } });
       }
-      await createNotificationService(
-        {
-          userId: req.userId,
-          type: "teacher_approved",
-          refType: "teacher_request",
-          refId: req.id,
-          message: "Your teacher request was approved. You can now create join codes and upload content.",
-        },
-        tx,
-      );
     }
+
+    await createNotificationService(
+      {
+        userId: req.userId,
+        type:
+          decision === "approved"
+            ? NOTIFICATION_TYPES.TEACHER_APPROVED
+            : NOTIFICATION_TYPES.TEACHER_REJECTED,
+        refType: NOTIFICATION_REF_TYPES.TEACHER_REQUEST,
+        refId: req.id,
+        message:
+          decision === "approved"
+            ? "Your teacher request was approved. You can now create join codes and upload content."
+            : "Your teacher request was rejected.",
+      },
+      tx,
+    );
+
     return { ...req, status: decision, reviewedBy: admin.id, reviewedAt };
   });
 };
