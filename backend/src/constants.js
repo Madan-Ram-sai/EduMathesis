@@ -5,9 +5,20 @@ export const NOTIFICATION_DEFAULTS = {
   MAX_LIMIT: 100,
 };
 
-export const Notification_REF_TYPES = {
-  POST: 'POST',
-  COMMENT: 'COMMENT',
-  COMMUNITY: 'COMMUNITY',
-  SYSTEM: 'SYSTEM',
+export const NOTIFICATION_TYPES = {
+  NEW_ASSIGNMENT: "new_assignment",
+  NEW_VIDEO: "new_video",
+  DOUBT_REPLY: "doubt_reply",
+  CHAT_REQUEST: "chat_request",
+  TEACHER_APPROVED: "teacher_approved",
+};
+
+export const NOTIFICATION_REF_TYPES = { // which table the notification need to be searched in
+  POST: "post",
+  COMMENT: "comment",
+  COMMUNITY: "community",
+  ASSIGNMENT: "assignment",
+  CHAT_REQUEST: "chat_request",
+  TEACHER_REQUEST: "teacher_request",
+  VIDEO: "video",
 };
