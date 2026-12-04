@@ -119,10 +119,12 @@ const getNotificationsService = async (
         userId,
         ...(communityId ? { communityId } : {}),
     };
+
     const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
     const categoryWhere = categoryTypes
         ? { ...baseWhere, type: { in: categoryTypes } }
         : baseWhere;
+
     const whereClause = {
         ...categoryWhere,
         ...(unreadOnly ? { isRead: false } : {}),
@@ -148,6 +150,7 @@ const getNotificationsService = async (
             }),
         ]);
 
+    console.log(notifications, " ", totalCount, " ", unreadCount, " ", unreadByType);
     const unreadCountByType = new Map(
         unreadByType.map((entry) => [entry.type, entry._count._all]),
     );

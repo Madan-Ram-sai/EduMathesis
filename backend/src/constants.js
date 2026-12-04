@@ -7,6 +7,7 @@ export const NOTIFICATION_DEFAULTS = {
 
 export const NOTIFICATION_TYPES = {
   NEW_ASSIGNMENT: "new_assignment",
+  NEW_POST: "new_post",
   NEW_VIDEO: "new_video",
   DOUBT_REPLY: "doubt_reply",
   CHAT_REQUEST: "chat_request",
@@ -23,6 +24,7 @@ export const NOTIFICATION_CATEGORY_TYPES = {
   chats: [],
   community: [
     NOTIFICATION_TYPES.NEW_ASSIGNMENT,
+    NOTIFICATION_TYPES.NEW_POST,
     NOTIFICATION_TYPES.NEW_VIDEO,
     NOTIFICATION_TYPES.DOUBT_REPLY,
   ],
