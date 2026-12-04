@@ -1,12 +1,12 @@
 import { prisma } from "../db/index.js";
-import { NOTIFICATION_DEFAULTS } from "../constants.js";
+import { NOTIFICATION_CATEGORY_TYPES, NOTIFICATION_DEFAULTS } from "../constants.js";
 import { ApiError } from "../utils/ApiError.js";
 
 const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isValidUuid(value) {
-  return typeof value === "string" && UUID_REGEX.test(value);
+    return typeof value === "string" && UUID_REGEX.test(value);
 }
 
 //this creates notification records for events such as new videos or teacher approvals.
@@ -90,52 +90,89 @@ async function createNotificationService(notificationInput, db = prisma) {
 // this is for getting notifications for a user. It will return the notifications in descending order of creation date. 
 // It will also return the total count of notifications for the user. It will also return the notifications in paginated form. 
 // The limit and offset can be passed as query parameters. The default limit is 20 and the maximum limit is 100.
-const getNotificationsService = async (userId, communityId, unreadOnly=false,limit = NOTIFICATION_DEFAULTS.LIMIT, offset = 0) => {
+const getNotificationsService = async (
+    userId,
+    communityId,
+    unreadOnly = false,
+    limit = NOTIFICATION_DEFAULTS.LIMIT,
+    offset = 0,
+    category = null,
+) => {
     if (!isValidUuid(userId)) {
         throw new ApiError(400, "Invalid userId");
     }
-    if(limit < 1 || limit > NOTIFICATION_DEFAULTS.MAX_LIMIT) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > NOTIFICATION_DEFAULTS.MAX_LIMIT) {
         throw new ApiError(400, `Limit must be between 1 and ${NOTIFICATION_DEFAULTS.MAX_LIMIT}`);
     }
-    if(offset < 0) {
+    if (!Number.isInteger(offset) || offset < 0) {
         throw new ApiError(400, "Offset must be a positive integer");
     }
 
-    if(communityId&& !isValidUuid(communityId)){
-        throw new ApiError(400,"Invalid CommunityId")
+    if (communityId && !isValidUuid(communityId)) {
+        throw new ApiError(400, "Invalid CommunityId")
+    }
+    if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
+        throw new ApiError(400, "Invalid notification category");
     }
 
-    const whereClause = {
+    const baseWhere = {
         userId,
-        ...(communityId ?  { communityId }: {}),
-        ...(unreadOnly && { isRead: false }),
+        ...(communityId ? { communityId } : {}),
+    };
+    const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
+    const categoryWhere = categoryTypes
+        ? { ...baseWhere, type: { in: categoryTypes } }
+        : baseWhere;
+    const whereClause = {
+        ...categoryWhere,
+        ...(unreadOnly ? { isRead: false } : {}),
     };
 
-    const [notifications, totalCount, unreadCount] = await Promise.all([
-        prisma.notification.findMany({
-            where: whereClause,
-            orderBy: { createdAt: "desc" },
-            take: limit,
-            skip: offset,
-        }),
-        prisma.notification.count({ where: { userId, ...(communityId ? { communityId } : {}) } }),
-        prisma.notification.count({ where: { userId, ...(communityId ? { communityId } : {}), isRead: false } }),
-    ]);
+    const hasCategoryRows = !categoryTypes || categoryTypes.length > 0;
+    const [notifications, totalCount, unreadCount, unreadByType] =
+        await Promise.all([
+            hasCategoryRows
+                ? prisma.notification.findMany({
+                    where: whereClause,
+                    orderBy: { createdAt: "desc" },
+                    take: limit,
+                    skip: offset,
+                })
+                : Promise.resolve([]),
+            hasCategoryRows ? prisma.notification.count({ where: categoryWhere }) : Promise.resolve(0),
+            prisma.notification.count({ where: { ...baseWhere, isRead: false } }),
+            prisma.notification.groupBy({
+                by: ["type"],
+                where: { ...baseWhere, isRead: false },
+                _count: { _all: true },
+            }),
+        ]);
 
-  return {
-    notifications,
-    unreadCount,
-    totalCount,
-  };
+    const unreadCountByType = new Map(
+        unreadByType.map((entry) => [entry.type, entry._count._all]),
+    );
+    const sumCategoryUnread = (types) =>
+        types.reduce((total, type) => total + (unreadCountByType.get(type) ?? 0), 0);
+
+    return {
+        notifications,
+        unreadCount,
+        totalCount,
+        categoryUnreadCounts: {
+            requests: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.requests),
+            chats: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.chats),
+            community: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.community),
+        },
+    };
 };
 
-const markNotificationReadService= async (notificationId ,userId) => {
-    if(!isValidUuid(notificationId)){
-        throw new ApiError(400,"Invalid notificationId");
+const markNotificationReadService = async (notificationId, userId) => {
+    if (!isValidUuid(notificationId)) {
+        throw new ApiError(400, "Invalid notificationId");
     }
-    
-    if(!isValidUuid(userId)){
-        throw new ApiError(400,"Invalid UserId");
+
+    if (!isValidUuid(userId)) {
+        throw new ApiError(400, "Invalid UserId");
     }
 
     const result = await prisma.notification.updateMany({
@@ -148,48 +185,57 @@ const markNotificationReadService= async (notificationId ,userId) => {
 
 }
 
-async function markAllNotificationsReadService(userId, communityId = null) {
-  if (!isValidUuid(userId)) {
-    throw new ApiError(400, "Invalid userId");
-  }
-  if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
-    throw new ApiError(400, "Invalid communityId");
-  }
+async function markAllNotificationsReadService(userId, communityId = null, category = null) {
+    if (!isValidUuid(userId)) {
+        throw new ApiError(400, "Invalid userId");
+    }
+    if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
+        throw new ApiError(400, "Invalid communityId");
+    }
+    if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
+        throw new ApiError(400, "Invalid notification category");
+    }
 
-  const result = await prisma.notification.updateMany({
-    where: {
-      userId,
-      isRead: false,
-      ...(communityId ? { communityId } : {}),
-    },
-    data: { isRead: true },
-  });
+    const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
+    if (categoryTypes && categoryTypes.length === 0) {
+        return { updatedCount: 0 };
+    }
 
-  return { updatedCount: result.count };
+    const result = await prisma.notification.updateMany({
+        where: {
+            userId,
+            isRead: false,
+            ...(communityId ? { communityId } : {}),
+            ...(categoryTypes ? { type: { in: categoryTypes } } : {}),
+        },
+        data: { isRead: true },
+    });
+
+    return { updatedCount: result.count };
 }
 
 async function removeNotificationService(notificationId, userId) {
-  if (!isValidUuid(notificationId)) {
-    throw new ApiError(400, "Invalid notificationId");
-  }
-  if (!isValidUuid(userId)) {
-    throw new ApiError(400, "Invalid userId");
-  }
+    if (!isValidUuid(notificationId)) {
+        throw new ApiError(400, "Invalid notificationId");
+    }
+    if (!isValidUuid(userId)) {
+        throw new ApiError(400, "Invalid userId");
+    }
 
-  const result = await prisma.notification.deleteMany({
-    where: { id: notificationId, userId },
-  });
-  if (result.count === 0) {
-    throw new ApiError(404, "Notification not found");
-  }
+    const result = await prisma.notification.deleteMany({
+        where: { id: notificationId, userId },
+    });
+    if (result.count === 0) {
+        throw new ApiError(404, "Notification not found");
+    }
 
-  return { deletedCount: result.count };
+    return { deletedCount: result.count };
 }
 
 export {
-  createNotificationService,
-  getNotificationsService,
-  markNotificationReadService,
-  markAllNotificationsReadService,
-  removeNotificationService,
+    createNotificationService,
+    getNotificationsService,
+    markNotificationReadService,
+    markAllNotificationsReadService,
+    removeNotificationService,
 };

@@ -17,13 +17,14 @@ const createNotification = asyncHandler(async (req, res) => {
 });
 
 const listOfNotifcations = asyncHandler(async (req, res) => {
-  const { communityId, unreadOnly, limit, offset } = req.query;
+  const { communityId, unreadOnly, limit, offset, category } = req.query;
   const notifications = await getNotificationsService(
     req.user.id,
     communityId,
     unreadOnly === "true",
     limit === undefined ? undefined : Number(limit),
     offset === undefined ? undefined : Number(offset),
+    category || null,
   );
 
   return res.status(200).json(
@@ -43,6 +44,7 @@ const markAllNotificationsRead = asyncHandler(async (req, res) => {
   const result = await markAllNotificationsReadService(
     req.user.id,
     req.query.communityId,
+    req.query.category || null,
   );
 
   return res.status(200).json(
