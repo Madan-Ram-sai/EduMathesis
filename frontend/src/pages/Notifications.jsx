@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Bell, Check, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import {
   deleteNotification,
@@ -28,12 +28,26 @@ const CATEGORY_TABS = [
 ];
 
 function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) {
+  const navigate = useNavigate();
   const details = getNotificationDetails(notification.type);
   const Icon = details.icon;
   const destination = getNotificationDestination(notification);
 
+  const handleCardClick = (event) => {
+    if (!destination || busy) return;
+    if (event.target.closest("a, button")) return;
+    if (window.getSelection()?.toString()) return;
+    if (!notification.isRead) {
+      onOpen(notification);
+    }
+    navigate(destination);
+  };
+
   return (
-    <article className={`notification-item ${notification.isRead ? "" : "unread"}`}>
+    <article
+      className={`notification-item ${notification.isRead ? "" : "unread"} ${destination ? "clickable" : ""}`}
+      onClick={destination ? handleCardClick : undefined}
+    >
       <div className={`notification-type-icon ${details.tint}`}>
         <Icon size={19} aria-hidden="true" />
       </div>

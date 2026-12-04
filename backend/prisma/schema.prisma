@@ -52,6 +52,7 @@ enum ChatRequestStatus {
 
 enum NotificationType {
   new_assignment
+  new_post
   new_video
   doubt_reply
   chat_request
