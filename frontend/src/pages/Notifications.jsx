@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowUpRight,
-  Bell,
-  Check,
-  CheckCheck,
-  CircleHelp,
-  GraduationCap,
-  MessageCircle,
-  RefreshCw,
-  Trash2,
-  Video,
-} from "lucide-react";
+import { ArrowUpRight, Bell, Check, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import {
   deleteNotification,
   listNotifications,
@@ -23,50 +12,25 @@ import { useNotifications } from "../context/useNotifications";
 import { useToast } from "../context/ToastContext";
 import Alert from "../components/ui/Alert";
 import GlassCard from "../components/ui/GlassCard";
+import {
+  NOTIFICATION_CATEGORIES,
+  formatNotificationTime,
+  getNotificationCategory,
+  getNotificationDestination,
+  getNotificationDetails,
+} from "../utils/notifications";
 
 const PAGE_SIZE = 20;
 
-const typeDetails = {
-  new_assignment: { label: "New assignment", icon: CheckCheck, tint: "sky" },
-  new_video: { label: "New video", icon: Video, tint: "mint" },
-  doubt_reply: { label: "Doubt reply", icon: MessageCircle, tint: "lilac" },
-  chat_request: { label: "Chat request", icon: MessageCircle, tint: "rose" },
-  teacher_approved: { label: "Teacher request approved", icon: GraduationCap, tint: "mint" },
-  teacher_rejected: { label: "Teacher request update", icon: GraduationCap, tint: "coral" },
-};
-
-function getDestination(notification) {
-  if (notification.refType === "teacher_request") return "/become-teacher";
-  if (notification.communityId) return `/communities/${notification.communityId}`;
-  if (["video", "post", "content"].includes(notification.refType)) {
-    return `/content/${notification.refId}`;
-  }
-  if (notification.refType === "community") {
-    return `/communities/${notification.refId}`;
-  }
-  return null;
-}
-
-function formatTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (seconds < 60) return "Just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
+const CATEGORY_TABS = [
+  { id: "all", label: "All" },
+  ...NOTIFICATION_CATEGORIES.map(({ id, label }) => ({ id, label })),
+];
 
 function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) {
-  const details = typeDetails[notification.type] ?? {
-    label: "Notification",
-    icon: CircleHelp,
-    tint: "sky",
-  };
+  const details = getNotificationDetails(notification.type);
   const Icon = details.icon;
-  const destination = getDestination(notification);
+  const destination = getNotificationDestination(notification);
 
   return (
     <article className={`notification-item ${notification.isRead ? "" : "unread"}`}>
@@ -76,7 +40,9 @@ function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) 
       <div className="notification-copy">
         <div className="notification-meta">
           <span>{details.label}</span>
-          <time dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
+          <time dateTime={notification.createdAt}>
+            {formatNotificationTime(notification.createdAt)}
+          </time>
         </div>
         <p>{notification.message}</p>
         <div className="notification-actions">
@@ -112,9 +78,10 @@ function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) 
 }
 
 export default function Notifications() {
-  const { unreadCount, refreshUnreadCount } = useNotifications();
+  const { unreadCount, categoryUnreadCounts, refreshUnreadCount } = useNotifications();
   const toast = useToast();
-  const [filter, setFilter] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [pageData, setPageData] = useState({
     key: "",
     notifications: [],
@@ -125,7 +92,7 @@ export default function Notifications() {
   const [busyId, setBusyId] = useState("");
   const [busyAction, setBusyAction] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const requestKey = `${filter}:${reloadKey}`;
+  const requestKey = `${category}:${unreadOnly}:${reloadKey}`;
   const hasCurrentPage = pageData.key === requestKey;
   const notifications = hasCurrentPage ? pageData.notifications : [];
   const totalCount = hasCurrentPage ? pageData.totalCount : 0;
@@ -138,13 +105,18 @@ export default function Notifications() {
     listNotifications({
       limit: PAGE_SIZE,
       offset: 0,
-      unreadOnly: filter === "unread",
+      unreadOnly,
+      ...(category !== "all" ? { category } : {}),
     })
       .then((result) => {
         if (!active) return;
+        const rows =
+          category === "all"
+            ? result.notifications
+            : result.notifications.filter((item) => getNotificationCategory(item) === category);
         setPageData({
           key: requestKey,
-          notifications: result.notifications,
+          notifications: rows,
           totalCount: result.totalCount,
           loadingMore: false,
           error: "",
@@ -165,9 +137,11 @@ export default function Notifications() {
     return () => {
       active = false;
     };
-  }, [filter, requestKey]);
+  }, [category, requestKey, unreadOnly]);
 
-  const visibleCount = filter === "unread" ? unreadCount : totalCount;
+  const activeCategoryUnread =
+    category === "all" ? unreadCount : (categoryUnreadCounts[category] ?? 0);
+  const visibleCount = unreadOnly ? activeCategoryUnread : totalCount;
   const hasMore = notifications.length < visibleCount;
   const countsLabel = `${visibleCount} ${visibleCount === 1 ? "notification" : "notifications"}`;
 
@@ -197,13 +171,18 @@ export default function Notifications() {
       const result = await listNotifications({
         limit: PAGE_SIZE,
         offset: notifications.length,
-        unreadOnly: filter === "unread",
+        unreadOnly,
+        ...(category !== "all" ? { category } : {}),
       });
+      const rows =
+        category === "all"
+          ? result.notifications
+          : result.notifications.filter((item) => getNotificationCategory(item) === category);
       setPageData((current) =>
         current.key === key
           ? {
               ...current,
-              notifications: [...current.notifications, ...result.notifications],
+              notifications: [...current.notifications, ...rows],
               totalCount: result.totalCount,
               loadingMore: false,
             }
@@ -235,9 +214,9 @@ export default function Notifications() {
   const handleMarkAllRead = async () => {
     setBusyAction("read-all");
     try {
-      await markAllNotificationsRead();
+      await markAllNotificationsRead(category !== "all" ? { category } : undefined);
       await refreshUnreadCount().catch(() => {});
-      toast.ok("All notifications marked as read.");
+      toast.ok("Notifications marked as read.");
       reload();
     } catch (requestError) {
       toast.err(msg(requestError));
@@ -260,45 +239,61 @@ export default function Notifications() {
     }
   };
 
+  const activeCategoryMeta = NOTIFICATION_CATEGORIES.find((item) => item.id === category);
+
   return (
     <section className="notifications-page">
       <div className="notifications-heading">
         <div>
           <span className="notifications-eyebrow">YOUR UPDATES</span>
           <h1>Notifications</h1>
-          <p>Keep up with new videos, community activity, and account updates.</p>
+          <p>Keep up with requests, friend chats, and community updates.</p>
         </div>
         <button
           type="button"
           className="btn sm ghost notifications-read-all"
           onClick={handleMarkAllRead}
-          disabled={unreadCount === 0 || busyAction === "read-all"}
+          disabled={activeCategoryUnread === 0 || busyAction === "read-all"}
         >
           <CheckCheck size={17} aria-hidden="true" />
-          {busyAction === "read-all" ? "Marking…" : "Mark all as read"}
+          {busyAction === "read-all"
+            ? "Marking…"
+            : category === "all"
+              ? "Mark all as read"
+              : `Mark ${activeCategoryMeta?.label.toLowerCase()} read`}
         </button>
       </div>
 
       <GlassCard className="notifications-panel">
         <div className="notifications-toolbar">
-          <div className="notifications-tabs" role="tablist" aria-label="Notification filter">
-            {[
-              { id: "all", label: "All", count: totalCount },
-              { id: "unread", label: "Unread", count: unreadCount },
-            ].map((tab) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filter === tab.id}
-                className={filter === tab.id ? "active" : ""}
-                key={tab.id}
-                onClick={() => setFilter(tab.id)}
-              >
-                {tab.label}<span>{tab.count}</span>
-              </button>
-            ))}
+          <div className="notifications-tabs" role="tablist" aria-label="Notification categories">
+            {CATEGORY_TABS.map((tab) => {
+              const tabUnread =
+                tab.id === "all" ? unreadCount : (categoryUnreadCounts[tab.id] ?? 0);
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={category === tab.id}
+                  className={category === tab.id ? "active" : ""}
+                  key={tab.id}
+                  onClick={() => setCategory(tab.id)}
+                >
+                  {tab.label}
+                  {tabUnread > 0 && <span>{tabUnread}</span>}
+                </button>
+              );
+            })}
           </div>
           <div className="notifications-toolbar-actions">
+            <button
+              type="button"
+              className={`notifications-unread-toggle ${unreadOnly ? "active" : ""}`}
+              aria-pressed={unreadOnly}
+              onClick={() => setUnreadOnly((value) => !value)}
+            >
+              Unread only
+            </button>
             <span className="notifications-count">{countsLabel}</span>
             <button type="button" className="notifications-refresh" onClick={handleRefresh}>
               <RefreshCw size={15} aria-hidden="true" /> Refresh
@@ -321,11 +316,16 @@ export default function Notifications() {
         ) : notifications.length === 0 ? (
           <div className="notifications-state">
             <div className="notifications-empty-icon"><Bell size={24} aria-hidden="true" /></div>
-            <h2>{filter === "unread" ? "You're all caught up" : "No notifications yet"}</h2>
+            <h2>
+              {unreadOnly
+                ? "You're all caught up"
+                : activeCategoryMeta?.emptyTitle ?? "No notifications yet"}
+            </h2>
             <p>
-              {filter === "unread"
+              {unreadOnly
                 ? "There are no unread updates right now."
-                : "Updates about your communities and account will show up here."}
+                : activeCategoryMeta?.emptyBody ??
+                  "Updates about your communities and account will show up here."}
             </p>
           </div>
         ) : (
