@@ -40,9 +40,9 @@
 /* dark = deep navy / indigo (no dark green or red) */
 [data-theme="dark"] {
   --bg: #0b0b0d;
-  --ink: #eef2ff;
-  --ink-2: #aab5da;
-  --ink-3: #7480a8;
+  --ink: #ffffff;
+  --ink-2: #ffffff;
+  --ink-3: rgba(255, 255, 255, 0.82);
   --dots: rgba(170, 190, 255, 0.06);
 
   --glass: rgba(38, 52, 108, 0.36);
@@ -59,7 +59,7 @@
   --frame: #5a4e86;
   --board: #1f2c5c;
   --bar: #16204a;
-  --chalk: #f1f3ff;
+  --chalk: #ffffff;
   --ledge: #6d6199;
 
   color-scheme: dark;
@@ -70,9 +70,9 @@ html[data-theme="dark"]:has(.app-page) {
   --btn-ink: #141518;
 
   --bg: #111214;
-  --ink: #e8eaed;
-  --ink-2: #bdc1c6;
-  --ink-3: #9aa0a6;
+  --ink: #ffffff;
+  --ink-2: #ffffff;
+  --ink-3: rgba(255, 255, 255, 0.82);
   --dots: transparent;
 
   --glass: #292a2d;
@@ -86,7 +86,7 @@ html[data-theme="dark"]:has(.app-page) {
   --frame: #424242;
   --board: #171717;
   --bar: #101010;
-  --chalk: #f1f1f1;
+  --chalk: #ffffff;
   --ledge: #4a4a4a;
 }
 

@@ -30,6 +30,7 @@ enum CommunityRole {
 enum ContentType {
   video
   post
+  assignment
 }
 
 enum PostType {
@@ -58,41 +59,45 @@ enum NotificationType {
   chat_request
   teacher_approved
   teacher_rejected
+  assignment_submitted
+  assignment_graded
 }
 
 model User {
-  id                      String                 @id @default(uuid()) @db.Uuid
-  name                    String                 @db.VarChar(255)
-  username                String                 @unique @db.VarChar(255)
-  email                   String                 @unique @db.VarChar(255)
-  passwordHash            String?                @map("password_hash") @db.VarChar(255)
-  avatarUrl               String?                @default("") @map("avatar_url") @db.Text
-  bio                     String?                @default("") @db.Text
-  role                    Role                   @default(student)
-  isEmailVerified         Boolean                @default(false) @map("is_email_verified")
-  oauthProvider           String?                @map("oauth_provider") @db.VarChar(50)
-  oauthId                 String?                @map("oauth_id") @db.VarChar(255)
-  createdAt               DateTime               @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt               DateTime               @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt               DateTime?              @map("deleted_at") @db.Timestamptz
-  emailVerifications      EmailVerification[]
-  passwordResets          PasswordReset[]
-  refreshTokens           RefreshToken[]
-  teacherRequests         TeacherRequest[]       @relation("teacher_requester")
-  reviewedTeacherRequests TeacherRequest[]       @relation("teacher_reviewer")
-  communitiesCreated      Community[]            @relation("community_creator")
-  communityMemberships    CommunityMember[]
-  inviteLinksCreated      InviteLink[]
-  contentsCreated         Content[]
-  comments                Comment[]
-  assignmentsCreated      Assignment[]
-  assignmentSubmissions   AssignmentSubmission[]
-  chatRequestsSent        ChatRequest[]          @relation("chat_request_sender")
-  chatRequestsReceived    ChatRequest[]          @relation("chat_request_receiver")
-  conversationsAsUserOne  Conversation[]         @relation("conversation_user_one")
-  conversationsAsUserTwo  Conversation[]         @relation("conversation_user_two")
-  chatMessages            ChatMessage[]
-  notifications           Notification[]
+  id                       String                    @id @default(uuid()) @db.Uuid
+  name                     String                    @db.VarChar(255)
+  username                 String                    @unique @db.VarChar(255)
+  email                    String                    @unique @db.VarChar(255)
+  passwordHash             String?                   @map("password_hash") @db.VarChar(255)
+  avatarUrl                String?                   @default("") @map("avatar_url") @db.Text
+  bio                      String?                   @default("") @db.Text
+  role                     Role                      @default(student)
+  isEmailVerified          Boolean                   @default(false) @map("is_email_verified")
+  oauthProvider            String?                   @map("oauth_provider") @db.VarChar(50)
+  oauthId                  String?                   @map("oauth_id") @db.VarChar(255)
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt                DateTime?                 @map("deleted_at") @db.Timestamptz
+  emailVerifications       EmailVerification[]
+  passwordResets           PasswordReset[]
+  refreshTokens            RefreshToken[]
+  teacherRequests          TeacherRequest[]          @relation("teacher_requester")
+  reviewedTeacherRequests  TeacherRequest[]          @relation("teacher_reviewer")
+  communitiesCreated       Community[]               @relation("community_creator")
+  communityMemberships     CommunityMember[]
+  inviteLinksCreated       InviteLink[]
+  contentsCreated          Content[]
+  comments                 Comment[]
+  assignmentSubmissions    AssignmentSubmission[]
+  chatRequestsSent         ChatRequest[]             @relation("chat_request_sender")
+  chatRequestsReceived     ChatRequest[]             @relation("chat_request_receiver")
+  conversationsAsUserOne   Conversation[]            @relation("conversation_user_one")
+  conversationsAsUserTwo   Conversation[]            @relation("conversation_user_two")
+  chatMessages             ChatMessage[]
+  notifications            Notification[]
+  contentNotificationMutes ContentNotificationMute[]
+  gradedSubmissions        AssignmentSubmission[]    @relation("assignment_grader")
+  commentsDeleted          Comment[]                 @relation("comment_deleter")
 
   @@map("users")
 }
@@ -164,7 +169,6 @@ model Community {
   members       CommunityMember[]
   inviteLinks   InviteLink[]
   contents      Content[]
-  assignments   Assignment[]
   notifications Notification[]
 
   @@index([createdBy], map: "idx_communities_created_by")
@@ -213,9 +217,12 @@ model Content {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
-  video       Video?
-  post        Post?
-  comments    Comment[]
+
+  video            Video?
+  post             Post?
+  assignment       Assignment?
+  comments         Comment[]
+  notificationMute ContentNotificationMute[]
 
   @@index([communityId], map: "idx_contents_community_id")
   @@index([contentType], map: "idx_contents_type")
@@ -242,40 +249,16 @@ model Post {
   @@map("posts")
 }
 
-model Comment {
-  id              String    @id @default(uuid()) @db.Uuid
-  userId          String    @map("user_id") @db.Uuid
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contentId       String    @map("content_id") @db.Uuid
-  content         Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
-  parentCommentId String?   @map("parent_comment_id") @db.Uuid
-  parentComment   Comment?  @relation("comment_replies", fields: [parentCommentId], references: [id], onDelete: Cascade)
-  replies         Comment[] @relation("comment_replies")
-  body            String    @map("content") @db.Text
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
-
-  @@index([contentId], map: "idx_comments_content_id")
-  @@map("comments")
-}
-
+// in assignment not @id @default(uuid()) @db.Uuid bez read this https://docs.google.com/document/d/1B5EG1_PaKIU5M2dNXcB_J_egwpqTbVk0fOGaEIBXcZU/edit?pli=1&tab=t.0
 model Assignment {
-  id          String                 @id @default(uuid()) @db.Uuid
-  communityId String                 @map("community_id") @db.Uuid
-  community   Community              @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  createdBy   String                 @map("created_by") @db.Uuid
-  creator     User                   @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  id          String                 @id @db.Uuid
+  content     Content                @relation(fields: [id], references: [id], onDelete: Cascade)
   title       String                 @db.VarChar(255)
   description String?                @default("") @db.Text
   fileUrl     String?                @default("") @map("file_url") @db.Text
   dueDate     DateTime               @map("due_date") @db.Timestamptz
-  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt   DateTime?              @map("deleted_at") @db.Timestamptz
   submissions AssignmentSubmission[]
 
-  @@index([communityId], map: "idx_assignments_community_id")
   @@map("assignments")
 }
 
@@ -289,6 +272,9 @@ model AssignmentSubmission {
   status       AssignmentSubmissionStatus @default(submitted)
   grade        String?                    @default("") @db.VarChar(50)
   feedback     String?                    @default("") @db.Text
+  gradedById   String?                    @map("graded_by") @db.Uuid
+  gradedBy     User?                      @relation("assignment_grader", fields: [gradedById], references: [id], onDelete: SetNull)
+  gradedAt     DateTime?                  @map("graded_at") @db.Timestamptz
   submittedAt  DateTime                   @default(now()) @map("submitted_at") @db.Timestamptz
   createdAt    DateTime                   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
@@ -296,6 +282,28 @@ model AssignmentSubmission {
   @@unique([assignmentId, studentId])
   @@index([assignmentId], map: "idx_assignment_submissions_assignment_id")
   @@map("assignment_submissions")
+}
+
+model Comment {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId       String    @map("content_id") @db.Uuid
+  content         Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  parentCommentId String?   @map("parent_comment_id") @db.Uuid
+  parentComment   Comment?  @relation("comment_replies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         Comment[] @relation("comment_replies")
+  body            String    @map("content") @db.Text
+  editedAt        DateTime? @map("edited_at") @db.Timestamptz
+  deletedById     String?   @map("deleted_by") @db.Uuid
+  deletedBy       User?     @relation("comment_deleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([contentId, parentCommentId, createdAt], map: "idx_comments_content_parent_created")
+  @@index([parentCommentId], map: "idx_comments_parent_id")
+  @@map("comments")
 }
 
 model ChatRequest {
@@ -342,6 +350,7 @@ model ChatMessage {
   @@map("chat_messages")
 }
 
+// Grouped notification per user + target (e.g. contentId) + type
 model Notification {
   id          String           @id @default(uuid()) @db.Uuid
   userId      String           @map("user_id") @db.Uuid
@@ -352,10 +361,26 @@ model Notification {
   communityId String?          @map("community_id") @db.Uuid
   community   Community?       @relation(fields: [communityId], references: [id], onDelete: Cascade)
   message     String           @db.Text
+  unreadCount Int              @default(1) @map("unread_count")
   isRead      Boolean          @default(false) @map("is_read")
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@index([userId, createdAt(sort: Desc)], map: "idx_notifications_user_id")
+  @@unique([userId, refType, refId, type], map: "uq_notifications_user_ref_type")
+  @@index([userId, isRead, updatedAt(sort: Desc)], map: "idx_notifications_user_unread")
   @@map("notifications")
+}
+
+// Per-user, per-content notification mute
+model ContentNotificationMute {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId String   @map("content_id") @db.Uuid
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, contentId])
+  @@index([contentId], map: "idx_content_notif_mutes_content_id")
+  @@map("content_notification_mutes")
 }

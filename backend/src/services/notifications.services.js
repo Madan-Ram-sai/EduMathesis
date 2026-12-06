@@ -150,7 +150,7 @@ const getNotificationsService = async (
             }),
         ]);
 
-    console.log(notifications, " ", totalCount, " ", unreadCount, " ", unreadByType);
+    // console.log({ category, totalCount, unreadCount, unreadByType, notifications });
     const unreadCountByType = new Map(
         unreadByType.map((entry) => [entry.type, entry._count._all]),
     );
