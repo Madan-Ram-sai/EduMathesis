@@ -13,6 +13,8 @@ export const NOTIFICATION_TYPES = {
   CHAT_REQUEST: "chat_request",
   TEACHER_APPROVED: "teacher_approved",
   TEACHER_REJECTED: "teacher_rejected",
+  ASSIGNMENT_SUBMITTED: "assignment_submitted",
+  ASSIGNMENT_GRADED: "assignment_graded",
 };
 
 export const NOTIFICATION_CATEGORY_TYPES = {
@@ -27,6 +29,8 @@ export const NOTIFICATION_CATEGORY_TYPES = {
     NOTIFICATION_TYPES.NEW_POST,
     NOTIFICATION_TYPES.NEW_VIDEO,
     NOTIFICATION_TYPES.DOUBT_REPLY,
+    NOTIFICATION_TYPES.ASSIGNMENT_SUBMITTED,
+    NOTIFICATION_TYPES.ASSIGNMENT_GRADED,
   ],
 };
 
@@ -38,4 +42,13 @@ export const NOTIFICATION_REF_TYPES = { // which table the notification need to 
   CHAT_REQUEST: "chat_request",
   TEACHER_REQUEST: "teacher_request",
   VIDEO: "video",
+  CONTENT: "content",
 };
+
+// refTypes whose refId maps directly to contents.id (including assignment, which is a Content subtype)
+export const NOTIFICATION_CONTENT_REF_TYPES = [
+  NOTIFICATION_REF_TYPES.VIDEO,
+  NOTIFICATION_REF_TYPES.POST,
+  NOTIFICATION_REF_TYPES.ASSIGNMENT,
+  NOTIFICATION_REF_TYPES.CONTENT,
+];
