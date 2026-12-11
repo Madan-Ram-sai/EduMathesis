@@ -112,6 +112,7 @@ model EmailVerification {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@index([userId], map: "idx_email_verifications_user_id")
   @@map("email_verifications")
 }
 
@@ -125,6 +126,7 @@ model PasswordReset {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@index([userId], map: "idx_password_resets_user_id")
   @@map("password_resets")
 }
 
@@ -140,6 +142,7 @@ model RefreshToken {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@index([userId], map: "idx_refresh_tokens_user_id")
   @@map("refresh_tokens")
 }
 
@@ -154,6 +157,8 @@ model TeacherRequest {
   createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz
 
+  @@index([status, createdAt], map: "idx_teacher_requests_status_created")
+  @@index([userId], map: "idx_teacher_requests_user_id")
   @@map("teacher_requests")
 }
 
@@ -226,6 +231,7 @@ model Content {
 
   @@index([communityId], map: "idx_contents_community_id")
   @@index([contentType], map: "idx_contents_type")
+  @@index([communityId, createdAt, id], map: "idx_contents_community_created_id")
   @@map("contents")
 }
 
@@ -281,6 +287,7 @@ model AssignmentSubmission {
 
   @@unique([assignmentId, studentId])
   @@index([assignmentId], map: "idx_assignment_submissions_assignment_id")
+  @@index([studentId], map: "idx_assignment_submissions_student_id")
   @@map("assignment_submissions")
 }
 
@@ -301,7 +308,7 @@ model Comment {
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
 
-  @@index([contentId, parentCommentId, createdAt], map: "idx_comments_content_parent_created")
+  @@index([contentId, parentCommentId, createdAt, id], map: "idx_comments_content_parent_created_id")
   @@index([parentCommentId], map: "idx_comments_parent_id")
   @@map("comments")
 }
@@ -346,7 +353,7 @@ model ChatMessage {
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
 
-  @@index([conversationId], map: "idx_chat_messages_conversation_id")
+  @@index([conversationId, createdAt, id], map: "idx_chat_messages_conversation_created_id")
   @@map("chat_messages")
 }
 
