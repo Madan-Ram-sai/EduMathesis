@@ -1,6 +1,12 @@
 import { prisma } from "../db/index.js";
-import { NOTIFICATION_CATEGORY_TYPES, NOTIFICATION_DEFAULTS } from "../constants.js";
+import {
+  NOTIFICATION_CATEGORY_TYPES,
+  NOTIFICATION_CONTENT_REF_TYPES,
+  NOTIFICATION_DEFAULTS,
+  NOTIFICATION_REF_TYPES,
+} from "../constants.js";
 import { ApiError } from "../utils/ApiError.js";
+import { assertUuid } from "../utils/validate.js";
 
 const UUID_REGEX =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -9,82 +15,172 @@ function isValidUuid(value) {
     return typeof value === "string" && UUID_REGEX.test(value);
 }
 
-//this creates notification records for events such as new videos or teacher approvals.
-// notification is created in the notification table and sent to the user via push notification.
-// notification is also sent to the community if the notification is related to a community.
-// notification is also sent to the user via email if the user has enabled email notifications.
+/* Create (internal only; called by other services) */
+// Groups by user + refType + refId + type. A repeat event bumps unreadCount
+// (or resets it to 1 if the row was already read) and marks the row unread.
+// Recipients who muted the target content item (video, post, or assignment) are skipped.
 async function createNotificationService(notificationInput, db = prisma) {
-    const isBatch = Array.isArray(notificationInput);
-    const notifications = isBatch ? notificationInput : [notificationInput];
-    if (notifications.length === 0) {
-        throw new ApiError(400, "At least one notification is required");
-    }
-    if (notifications.some((notification) => !notification || typeof notification !== "object" || Array.isArray(notification))) {
-        throw new ApiError(400, "Invalid notification data");
-    }
+  const isBatch = Array.isArray(notificationInput);
+  const notifications = isBatch ? notificationInput : [notificationInput];
+  if (notifications.length === 0) {
+    throw new ApiError(400, "At least one notification is required");
+  }
+  if (
+    notifications.some(
+      (notification) =>
+        !notification || typeof notification !== "object" || Array.isArray(notification),
+    )
+  ) {
+    throw new ApiError(400, "Invalid notification data");
+  }
 
-    for (const { userId, type, refType, refId, communityId, message } of notifications) {
-        if (!isValidUuid(userId)) {
-            throw new ApiError(400, "Invalid userId");
-        }
-        if (!isValidUuid(refId)) {
-            throw new ApiError(400, "Invalid refId");
-        }
-        if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
-            throw new ApiError(400, "Invalid communityId");
-        }
-        if (!type || !refType || typeof message !== "string" || !message.trim()) {
-            throw new ApiError(400, "Missing required fields");
-        }
+  for (const { userId, type, refType, refId, communityId, message } of notifications) {
+    if (!isValidUuid(userId)) {
+      throw new ApiError(400, "Invalid userId");
     }
+    if (!isValidUuid(refId)) {
+      throw new ApiError(400, "Invalid refId");
+    }
+    if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
+      throw new ApiError(400, "Invalid communityId");
+    }
+    if (!type || !refType || typeof message !== "string" || !message.trim()) {
+      throw new ApiError(400, "Missing required fields");
+    }
+  }
 
-    const userIds = [...new Set(notifications.map(({ userId }) => userId))];
-    const users = await db.user.findMany({
-        where: { id: { in: userIds } },
-        select: { id: true },
+  const userIds = [...new Set(notifications.map(({ userId }) => userId))];
+  const users = await db.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true },
+  });
+  if (users.length !== userIds.length) {
+    throw new ApiError(404, "Recipient not found");
+  }
+
+  const communityIds = [
+    ...new Set(
+      notifications
+        .map(({ communityId }) => communityId)
+        .filter((communityId) => communityId != null),
+    ),
+  ];
+  if (communityIds.length) {
+    const communities = await db.community.findMany({
+      where: { id: { in: communityIds } },
+      select: { id: true },
     });
-    if (users.length !== userIds.length) {
-        throw new ApiError(404, "Recipient not found");
+    if (communities.length !== communityIds.length) {
+      throw new ApiError(404, "Community not found");
     }
+  }
 
-    const communityIds = [
-        ...new Set(
-            notifications
-                .map(({ communityId }) => communityId)
-                .filter((communityId) => communityId != null),
-        ),
-    ];
-    if (communityIds.length) {
-        const communities = await db.community.findMany({
-            where: { id: { in: communityIds } },
-            select: { id: true },
-        });
-        if (communities.length !== communityIds.length) {
-            throw new ApiError(404, "Community not found");
-        }
-    }
-
-    const data = notifications.map(({ userId, type, refType, refId, communityId, message }) => ({
-        userId,
-        type,
-        refType,
-        refId,
-        communityId: communityId || null,
-        message: message.trim(),
-    }));
-
-    if (isBatch) {
-        return db.notification.createMany({ data });
-    }
-
-    return db.notification.create({
-        data: data[0],
-        include: {
-            community: {
-                select: { id: true, name: true },
-            },
-        },
+  // Resolve target contentId (assignments, videos, and posts all share contents.id)
+  const commentIds = [
+    ...new Set(
+      notifications
+        .filter((n) => n.refType === NOTIFICATION_REF_TYPES.COMMENT)
+        .map((n) => n.refId),
+    ),
+  ];
+  const commentContentMap = new Map();
+  if (commentIds.length) {
+    const comments = await db.comment.findMany({
+      where: { id: { in: commentIds } },
+      select: { id: true, contentId: true },
     });
+    for (const c of comments) {
+      commentContentMap.set(c.id, c.contentId);
+    }
+  }
+
+  const resolveMuteContentId = (notification) => {
+    if (NOTIFICATION_CONTENT_REF_TYPES.includes(notification.refType)) {
+      return notification.refId;
+    }
+    if (notification.refType === NOTIFICATION_REF_TYPES.COMMENT) {
+      return commentContentMap.get(notification.refId) ?? null;
+    }
+    return null;
+  };
+
+  const contentIds = [
+    ...new Set(notifications.map(resolveMuteContentId).filter(Boolean)),
+  ];
+  let mutedPairs = new Set();
+  if (contentIds.length) {
+    const mutes = await db.contentNotificationMute.findMany({
+      where: { userId: { in: userIds }, contentId: { in: contentIds } },
+      select: { userId: true, contentId: true },
+    });
+    mutedPairs = new Set(mutes.map((m) => `${m.userId}:${m.contentId}`));
+  }
+
+  // Collapse duplicate keys within one batch so ON CONFLICT DO UPDATE does not hit the same row twice
+  const byKey = new Map();
+  for (const n of notifications) {
+    const muteContentId = resolveMuteContentId(n);
+    if (muteContentId && mutedPairs.has(`${n.userId}:${muteContentId}`)) {
+      continue;
+    }
+
+    const key = `${n.userId}|${n.refType}|${n.refId}|${n.type}`;
+    const existing = byKey.get(key);
+    byKey.set(key, {
+      user_id: n.userId,
+      type: n.type,
+      ref_type: n.refType,
+      ref_id: n.refId,
+      community_id: n.communityId || null,
+      message: n.message.trim(),
+      event_count: (existing?.event_count ?? 0) + 1,
+    });
+  }
+
+  const rows = [...byKey.values()];
+  if (rows.length === 0) {
+    return isBatch ? { count: 0 } : { muted: true, count: 0 };
+  }
+
+  const json = JSON.stringify(rows);
+  const count = await db.$executeRaw`
+    INSERT INTO notifications
+      (id, user_id, type, ref_type, ref_id, community_id, message, unread_count, is_read, created_at, updated_at)
+    SELECT gen_random_uuid(), x.user_id, x.type::"NotificationType", x.ref_type, x.ref_id,
+           x.community_id, x.message, x.event_count, false, NOW(), NOW()
+    FROM jsonb_to_recordset(${json}::jsonb)
+      AS x(user_id uuid, type text, ref_type text, ref_id uuid, community_id uuid, message text, event_count int4)
+    ON CONFLICT (user_id, ref_type, ref_id, type) DO UPDATE SET
+      unread_count = CASE
+        WHEN notifications.is_read THEN EXCLUDED.unread_count
+        ELSE notifications.unread_count + EXCLUDED.unread_count
+      END,
+      is_read = false,
+      message = EXCLUDED.message,
+      community_id = EXCLUDED.community_id,
+      updated_at = NOW()
+  `;
+
+  if (isBatch) {
+    return { count };
+  }
+
+  const [single] = rows;
+  return db.notification.findUnique({
+    where: {
+      userId_refType_refId_type: {
+        userId: single.user_id,
+        refType: single.ref_type,
+        refId: single.ref_id,
+        type: single.type,
+      },
+    },
+    include: {
+      community: {
+        select: { id: true, name: true },
+      },
+    },
+  });
 }
 
 // this is for getting notifications for a user. It will return the notifications in descending order of creation date. 
@@ -98,147 +194,219 @@ const getNotificationsService = async (
     offset = 0,
     category = null,
 ) => {
-    if (!isValidUuid(userId)) {
-        throw new ApiError(400, "Invalid userId");
-    }
-    if (!Number.isInteger(limit) || limit < 1 || limit > NOTIFICATION_DEFAULTS.MAX_LIMIT) {
-        throw new ApiError(400, `Limit must be between 1 and ${NOTIFICATION_DEFAULTS.MAX_LIMIT}`);
-    }
-    if (!Number.isInteger(offset) || offset < 0) {
-        throw new ApiError(400, "Offset must be a positive integer");
-    }
+  if (!isValidUuid(userId)) {
+      throw new ApiError(400, "Invalid userId");
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > NOTIFICATION_DEFAULTS.MAX_LIMIT) {
+      throw new ApiError(400, `Limit must be between 1 and ${NOTIFICATION_DEFAULTS.MAX_LIMIT}`);
+  }
+  if (!Number.isInteger(offset) || offset < 0) {
+      throw new ApiError(400, "Offset must be a positive integer");
+  }
 
-    if (communityId && !isValidUuid(communityId)) {
-        throw new ApiError(400, "Invalid CommunityId")
-    }
-    if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
-        throw new ApiError(400, "Invalid notification category");
-    }
+  if (communityId && !isValidUuid(communityId)) {
+      throw new ApiError(400, "Invalid CommunityId")
+  }
+  if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
+      throw new ApiError(400, "Invalid notification category");
+  }
 
-    const baseWhere = {
-        userId,
-        ...(communityId ? { communityId } : {}),
-    };
+  const baseWhere = {
+      userId,
+      ...(communityId ? { communityId } : {}),
+  };
 
-    const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
-    const categoryWhere = categoryTypes
-        ? { ...baseWhere, type: { in: categoryTypes } }
-        : baseWhere;
+  const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
+  const categoryWhere = categoryTypes
+      ? { ...baseWhere, type: { in: categoryTypes } }
+      : baseWhere;
 
-    const whereClause = {
-        ...categoryWhere,
-        ...(unreadOnly ? { isRead: false } : {}),
-    };
+  const whereClause = {
+      ...categoryWhere,
+      ...(unreadOnly ? { isRead: false } : {}),
+  };
 
-    const hasCategoryRows = !categoryTypes || categoryTypes.length > 0;
-    const [notifications, totalCount, unreadCount, unreadByType] =
-        await Promise.all([
-            hasCategoryRows
-                ? prisma.notification.findMany({
-                    where: whereClause,
-                    orderBy: { createdAt: "desc" },
-                    take: limit,
-                    skip: offset,
-                })
-                : Promise.resolve([]),
-            hasCategoryRows ? prisma.notification.count({ where: categoryWhere }) : Promise.resolve(0),
-            prisma.notification.count({ where: { ...baseWhere, isRead: false } }),
-            prisma.notification.groupBy({
-                by: ["type"],
-                where: { ...baseWhere, isRead: false },
-                _count: { _all: true },
-            }),
-        ]);
+  const hasCategoryRows = !categoryTypes || categoryTypes.length > 0;
+  const [notifications, totalCount, unreadCount, unreadByType] =
+      await Promise.all([
+          hasCategoryRows
+              ? prisma.notification.findMany({
+                  where: whereClause,
+                  orderBy: { createdAt: "desc" },
+                  take: limit,
+                  skip: offset,
+              })
+              : Promise.resolve([]),
+          hasCategoryRows ? prisma.notification.count({ where: categoryWhere }) : Promise.resolve(0),
+          prisma.notification.count({ where: { ...baseWhere, isRead: false } }),
+          prisma.notification.groupBy({
+              by: ["type"],
+              where: { ...baseWhere, isRead: false },
+              _count: { _all: true },
+          }),
+      ]);
 
-    // console.log({ category, totalCount, unreadCount, unreadByType, notifications });
-    const unreadCountByType = new Map(
-        unreadByType.map((entry) => [entry.type, entry._count._all]),
-    );
-    const sumCategoryUnread = (types) =>
-        types.reduce((total, type) => total + (unreadCountByType.get(type) ?? 0), 0);
+  // console.log({ category, totalCount, unreadCount, unreadByType, notifications });
+  const unreadCountByType = new Map(
+      unreadByType.map((entry) => [entry.type, entry._count._all]),
+  );
+  const sumCategoryUnread = (types) =>
+      types.reduce((total, type) => total + (unreadCountByType.get(type) ?? 0), 0);
 
-    return {
-        notifications,
-        unreadCount,
-        totalCount,
-        categoryUnreadCounts: {
-            requests: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.requests),
-            chats: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.chats),
-            community: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.community),
-        },
-    };
+  return {
+      notifications,
+      unreadCount,
+      totalCount,
+      categoryUnreadCounts: {
+          requests: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.requests),
+          chats: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.chats),
+          community: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.community),
+      },
+  };
 };
 
+// Counts unread groups (rows), not individual events.
+const getUnreadCountService = async (userId) => {
+  assertUuid(userId, "userId");
+  const unreadCount = await prisma.notification.count({
+    where: { userId, isRead: false },
+  });
+  return { unreadCount };
+};
+
+/* Read / delete */
 const markNotificationReadService = async (notificationId, userId) => {
-    if (!isValidUuid(notificationId)) {
-        throw new ApiError(400, "Invalid notificationId");
-    }
+  if (!isValidUuid(notificationId)) {
+      throw new ApiError(400, "Invalid notificationId");
+  }
 
-    if (!isValidUuid(userId)) {
-        throw new ApiError(400, "Invalid UserId");
-    }
+  if (!isValidUuid(userId)) {
+      throw new ApiError(400, "Invalid UserId");
+  }
 
-    const result = await prisma.notification.updateMany({
-        where: { id: notificationId, userId },
-        data: { isRead: true },
-    });
-    if (result.count === 0) {
-        throw new ApiError(404, "Notification not found");
-    }
-
+  const result = await prisma.notification.updateMany({
+      where: { id: notificationId, userId },
+      data: { isRead: true },
+  });
+  if (result.count === 0) {
+      throw new ApiError(404, "Notification not found");
+  }
 }
 
 async function markAllNotificationsReadService(userId, communityId = null, category = null) {
-    if (!isValidUuid(userId)) {
-        throw new ApiError(400, "Invalid userId");
-    }
-    if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
-        throw new ApiError(400, "Invalid communityId");
-    }
-    if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
-        throw new ApiError(400, "Invalid notification category");
-    }
+  if (!isValidUuid(userId)) {
+      throw new ApiError(400, "Invalid userId");
+  }
+  if (communityId !== null && communityId !== undefined && !isValidUuid(communityId)) {
+      throw new ApiError(400, "Invalid communityId");
+  }
+  if (category && !Object.hasOwn(NOTIFICATION_CATEGORY_TYPES, category)) {
+      throw new ApiError(400, "Invalid notification category");
+  }
 
-    const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
-    if (categoryTypes && categoryTypes.length === 0) {
-        return { updatedCount: 0 };
-    }
+  const categoryTypes = category ? NOTIFICATION_CATEGORY_TYPES[category] : null;
+  if (categoryTypes && categoryTypes.length === 0) {
+    return { updatedCount: 0 };
+  }
 
-    const result = await prisma.notification.updateMany({
-        where: {
-            userId,
-            isRead: false,
-            ...(communityId ? { communityId } : {}),
-            ...(categoryTypes ? { type: { in: categoryTypes } } : {}),
-        },
-        data: { isRead: true },
-    });
+  const result = await prisma.notification.updateMany({
+    where: {
+      userId,
+      isRead: false,
+      ...(communityId ? { communityId } : {}),
+      ...(categoryTypes ? { type: { in: categoryTypes } } : {}),
+    },
+    data: { isRead: true, unreadCount: 0 },
+  });
 
-    return { updatedCount: result.count };
+  return { updatedCount: result.count };
 }
 
 async function removeNotificationService(notificationId, userId) {
-    if (!isValidUuid(notificationId)) {
-        throw new ApiError(400, "Invalid notificationId");
-    }
-    if (!isValidUuid(userId)) {
-        throw new ApiError(400, "Invalid userId");
-    }
+  if (!isValidUuid(notificationId)) {
+    throw new ApiError(400, "Invalid notificationId");
+  }
+  if (!isValidUuid(userId)) {
+    throw new ApiError(400, "Invalid userId");
+  }
 
-    const result = await prisma.notification.deleteMany({
-        where: { id: notificationId, userId },
-    });
-    if (result.count === 0) {
-        throw new ApiError(404, "Notification not found");
-    }
+  const result = await prisma.notification.deleteMany({
+    where: { id: notificationId, userId },
+  });
+  if (result.count === 0) {
+    throw new ApiError(404, "Notification not found");
+  }
 
-    return { deletedCount: result.count };
+  return { deletedCount: result.count };
 }
 
+/* Per-content mute / unmute (video, post, assignment) */
+// Same access rule as the rest of the app: admin, or a member of the content's community.
+const muteContentService = async (user, contentId) => {
+  assertUuid(contentId, "contentId");
+  const content = await prisma.content.findFirst({
+    where: { id: contentId, deletedAt: null, community: { deletedAt: null } },
+    select: { id: true, communityId: true },
+  });
+  if (!content) {
+    throw new ApiError(404, "Content not found");
+  }
+
+  if (user.role !== "admin") {
+    const member = await prisma.communityMember.findFirst({
+      where: { userId: user.id, communityId: content.communityId },
+      select: { id: true },
+    });
+    if (!member) {
+      throw new ApiError(403, "You are not a member of this community");
+    }
+  }
+
+  await prisma.contentNotificationMute.upsert({
+    where: { userId_contentId: { userId: user.id, contentId } },
+    create: { userId: user.id, contentId },
+    update: {},
+  });
+
+  return { contentId, muted: true };
+};
+
+// No membership check: it only removes the caller's own mute record.
+const unmuteContentService = async (userId, contentId) => {
+  assertUuid(contentId, "contentId");
+  await prisma.contentNotificationMute.deleteMany({
+    where: { userId, contentId },
+  });
+  return { contentId, muted: false };
+};
+
+const listMutedContentService = async (userId, communityId = null) => {
+  if (communityId) {
+    assertUuid(communityId, "communityId");
+  }
+  const rows = await prisma.contentNotificationMute.findMany({
+    where: {
+      userId,
+      content: {
+        deletedAt: null,
+        community: { deletedAt: null },
+        ...(communityId ? { communityId } : {}),
+      },
+    },
+    select: { contentId: true },
+    orderBy: { createdAt: "desc" },
+  });
+  return { contentIds: rows.map((row) => row.contentId) };
+};
+
 export {
-    createNotificationService,
-    getNotificationsService,
-    markNotificationReadService,
-    markAllNotificationsReadService,
-    removeNotificationService,
+  createNotificationService,
+  getNotificationsService,
+  getUnreadCountService,
+  markNotificationReadService,
+  markAllNotificationsReadService,
+  removeNotificationService,
+  muteContentService,
+  unmuteContentService,
+  listMutedContentService,
 };
