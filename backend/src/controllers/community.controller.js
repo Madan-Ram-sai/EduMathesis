@@ -12,6 +12,7 @@ import {
   listCommunitiesForUserService,
   listMembersService,
   removeCommunityMemberService,
+  removeCommunityMembersService,
 } from "../services/community.service.js";
 
 const ok = (res, code, data, message) => res.status(code).json(new ApiResponse(code, data, message));
@@ -50,6 +51,18 @@ export const leaveCommunity = asyncHandler(async (req, res) => {
 export const removeCommunityMember = asyncHandler(async (req, res) => {
   await removeCommunityMemberService(req.params.id, req.params.userId);
   ok(res, 200, {}, "Member removed from the community");
+});
+
+export const removeCommunityMembers = asyncHandler(async (req, res) => {
+  const result = await removeCommunityMembersService(req.params.id, req.body?.userIds);
+  ok(
+    res,
+    200,
+    result,
+    result.removedCount === 1
+      ? "Member removed from the community"
+      : `${result.removedCount} members removed from the community`,
+  );
 });
 
 export const deleteCommunity = asyncHandler(async (req, res) => {

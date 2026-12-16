@@ -153,9 +153,12 @@ export const leaveCommunityService = async (user, communityId) => {
   if (!count) throw new ApiError(404, "You are not a member of this community");
 };
 
-export const removeCommunityMemberService = async (communityId, userId) => {
+export const removeCommunityMembersService = async (communityId, userIds) => {
   assertUuid(communityId, "community id");
-  assertUuid(userId, "user id");
+  if (!Array.isArray(userIds) || userIds.length === 0) {
+    throw new ApiError(400, "At least one user id is required");
+  }
+  const uniqueIds = [...new Set(userIds.map((id) => assertUuid(id, "user id")))];
   const community = await prisma.community.findFirst({
     where: { id: communityId, deletedAt: null },
     select: { id: true },
@@ -163,10 +166,21 @@ export const removeCommunityMemberService = async (communityId, userId) => {
   if (!community) throw new ApiError(404, "Community not found");
 
   const { count } = await prisma.communityMember.deleteMany({
-    where: { communityId, userId },
+    where: { communityId, userId: { in: uniqueIds } },
   });
-  if (!count) throw new ApiError(404, "User is not a member of this community");
+  if (!count) {
+    throw new ApiError(
+      404,
+      uniqueIds.length === 1
+        ? "User is not a member of this community"
+        : "No matching members found in this community",
+    );
+  }
+  return { removedCount: count };
 };
+
+export const removeCommunityMemberService = async (communityId, userId) =>
+  removeCommunityMembersService(communityId, [assertUuid(userId, "user id")]);
 
 export const deleteCommunityService = async (communityId) => {
   assertUuid(communityId, "community id");

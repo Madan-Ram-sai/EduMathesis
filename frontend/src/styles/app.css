@@ -221,8 +221,52 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .admin-member-search { display: flex; align-items: end; gap: 8px; }
 .admin-member-search .field { min-width: 230px; }
 .admin-member-search .btn { margin: 0; }
+.admin-member-bulkbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 18px;
+}
+.admin-member-bulk-info strong { font-size: 0.92rem; color: var(--ink); }
+.admin-member-bulk-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-member-bulk-actions .btn { margin: 0; }
 .admin-member-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; }
-.admin-member-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 11px; min-width: 0; min-height: 120px; padding: 18px; }
+.admin-member-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 11px;
+  min-width: 0;
+  min-height: 120px;
+  padding: 18px;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.admin-member-card.selected {
+  border-color: var(--a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 30%, transparent);
+}
+.admin-member-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+}
+.admin-member-check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--a);
+  cursor: pointer;
+}
 .admin-member-card .who { width: 100%; min-width: 0; }
 .admin-member-card .btn { align-self: end; margin: auto 0 0; }
 .community-shell { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; }

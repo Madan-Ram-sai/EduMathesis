@@ -11,6 +11,8 @@ export const createCommunity = (body) => http.post("/communities", body).then(da
 export const deleteCommunity = (id) => http.delete(`/communities/${id}`).then(data);
 export const removeCommunityMember = (communityId, userId) =>
   http.delete(`/communities/${communityId}/members/${userId}`).then(data);
+export const removeCommunityMembers = (communityId, userIds) =>
+  http.delete(`/communities/${communityId}/members`, { data: { userIds } }).then(data);
 export const joinCommunity = (code) => http.post("/communities/join", { code }).then(data);
 export const leaveCommunity = (id) => http.delete(`/communities/${id}/leave`).then(data);
 export const createCommunityJoinCode = (id, body) =>
