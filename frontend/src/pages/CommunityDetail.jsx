@@ -7,7 +7,6 @@ import {
   createCommunityJoinCode,
   getCommunity,
   getCommunityMembers,
-  leaveCommunity,
   listCommunities,
 } from "../api/communities";
 import {
@@ -19,21 +18,20 @@ import {
   uploadVideoToCloudinary,
 } from "../api/content";
 import {
-  listMutedCommunities,
   listMutedContent,
-  muteCommunity,
   muteContent,
-  unmuteCommunity,
   unmuteContent,
 } from "../api/notifications";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
+import { useCommunityActions } from "../hooks/useCommunityActions";
 import GlassCard from "../components/ui/GlassCard";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import ContentCard from "../components/community/ContentCard";
+import CommunityContextMenu from "../components/community/CommunityContextMenu";
 
 const PAGE_SIZE = 20;
 const MEMBER_PAGE_SIZE = 12;
@@ -64,12 +62,41 @@ export default function CommunityDetail() {
   const [memberPage, setMemberPage] = useState(1);
   const [joinCode, setJoinCode] = useState(null);
   const [codeOptions, setCodeOptions] = useState({ expiresInDays: "7", maxUses: "" });
-  const [mutedCommunityIds, setMutedCommunityIds] = useState(() => new Set());
   const [mutedContentIds, setMutedContentIds] = useState(() => new Set());
-  const [mutingCommunity, setMutingCommunity] = useState(false);
   const [mutingContentId, setMutingContentId] = useState("");
   const feedKey = JSON.stringify([id, feedType, feedVersion]);
   const memberKey = JSON.stringify([id, memberPage, memberQuery, memberRole]);
+
+  const {
+    mutedCommunityIds,
+    mutingCommunityId,
+    leaving,
+    menuState,
+    confirmCommunity,
+    closeMenu,
+    openContextMenu,
+    handleContextKeyDown,
+    toggleCommunityMute,
+    requestLeave,
+    cancelLeave,
+    confirmLeave,
+  } = useCommunityActions({
+    onError: setActionError,
+    onLeft: (leftCommunity) => {
+      if (leftCommunity.id === id) {
+        navigate("/communities");
+        return;
+      }
+      setCommunitiesState((current) =>
+        current.items
+          ? {
+              ...current,
+              items: current.items.filter((item) => item.id !== leftCommunity.id),
+            }
+          : current,
+      );
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -104,16 +131,6 @@ export default function CommunityDetail() {
       active = false;
     };
   }, [id, feedType, feedVersion, feedKey]);
-
-  useEffect(() => {
-    let active = true;
-    listMutedCommunities()
-      .then((res) => active && setMutedCommunityIds(new Set(res.communityIds || [])))
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -261,31 +278,7 @@ export default function CommunityDetail() {
   };
 
   const isCommunityMuted = mutedCommunityIds.has(id);
-
-  const toggleCommunityMute = async () => {
-    if (mutingCommunity) return;
-    setMutingCommunity(true);
-    setActionError("");
-    try {
-      if (isCommunityMuted) {
-        await unmuteCommunity(id);
-        setMutedCommunityIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-        toast.ok("Community notifications unmuted");
-      } else {
-        await muteCommunity(id);
-        setMutedCommunityIds((prev) => new Set(prev).add(id));
-        toast.ok("Community notifications muted");
-      }
-    } catch (e) {
-      setActionError(msg(e));
-    } finally {
-      setMutingCommunity(false);
-    }
-  };
+  const mutingCommunity = mutingCommunityId === id;
 
   const toggleContentMute = async (item) => {
     if (mutingContentId) return;
@@ -313,19 +306,6 @@ export default function CommunityDetail() {
     }
   };
 
-  const leave = async () => {
-    if (!window.confirm(`Leave ${community.name}?`)) return;
-    setWorking("leave");
-    setActionError("");
-    try {
-      await leaveCommunity(id);
-      navigate("/communities");
-    } catch (e) {
-      setActionError(msg(e));
-      setWorking("");
-    }
-  };
-
   if (communityError) {
     return <GlassCard className="panel"><Alert>{communityError}</Alert><Link className="soft" to="/communities">Back to communities</Link></GlassCard>;
   }
@@ -341,15 +321,19 @@ export default function CommunityDetail() {
           <nav aria-label="Communities" className="community-sidebar-list">
             {communitiesState.items.map((item) => {
               const isCurrent = item.id === id;
+              const isItemMuted = mutedCommunityIds.has(item.id);
               return (
                 <Link
                   key={item.id}
                   to={`/communities/${item.id}`}
                   className={`community-sidebar-item${isCurrent ? " active" : ""}`}
                   aria-current={isCurrent ? "page" : undefined}
+                  onContextMenu={(event) => openContextMenu(event, item)}
+                  onKeyDown={(event) => handleContextKeyDown(event, item)}
                 >
                   <span className="community-sidebar-icon" aria-hidden="true">{item.name.slice(0, 1).toUpperCase()}</span>
                   <span className="community-sidebar-name">{item.name}</span>
+                  {isItemMuted && <BellOff size={13} className="community-sidebar-muted" aria-label="Muted" />}
                 </Link>
               );
             })}
@@ -363,7 +347,12 @@ export default function CommunityDetail() {
 
       <div className="community-page">
         <Link to="/communities" className="community-back"><ArrowLeft size={16} /> All communities</Link>
-        <GlassCard className="community-detail-heading">
+        <GlassCard
+          className="community-detail-heading"
+          onContextMenu={(event) =>
+            openContextMenu(event, community, { canLeave: !!community.joinedAt })
+          }
+        >
           <div className="community-heading-main">
             <span className="community-eyebrow"><Users size={15} /> Community</span>
             <h1>{community.name}</h1>
@@ -376,16 +365,16 @@ export default function CommunityDetail() {
                 <Button
                   className={`sm community-mute-btn ${isCommunityMuted ? "is-muted" : ""}`}
                   variant="ghost"
-                  onClick={toggleCommunityMute}
+                  onClick={() => toggleCommunityMute(community)}
                   loading={mutingCommunity}
-                  disabled={!!working || mutingCommunity}
+                  disabled={!!working || mutingCommunity || leaving}
                   aria-pressed={isCommunityMuted}
                   icon={isCommunityMuted ? <BellOff size={16} /> : <Bell size={16} />}
                 >
                   {isCommunityMuted ? "Muted" : "Mute"}
                 </Button>
               )}
-              {community.joinedAt && <Button className="sm" variant="ghost" onClick={leave} loading={working === "leave"} disabled={!!working} icon={<DoorOpen size={16} />}>Leave</Button>}
+              {community.joinedAt && <Button className="sm" variant="ghost" onClick={() => requestLeave(community)} loading={leaving} disabled={!!working || leaving} icon={<DoorOpen size={16} />}>Leave</Button>}
             </div>
             {community.joinedAt && <span className="community-joined">Joined {fmtDate(community.joinedAt)}</span>}
           </div>
@@ -548,6 +537,19 @@ export default function CommunityDetail() {
         </section>
         )}
       </div>
+
+      <CommunityContextMenu
+        menuState={menuState}
+        confirmCommunity={confirmCommunity}
+        mutedCommunityIds={mutedCommunityIds}
+        mutingCommunityId={mutingCommunityId}
+        leaving={leaving}
+        onCloseMenu={closeMenu}
+        onToggleMute={toggleCommunityMute}
+        onRequestLeave={requestLeave}
+        onCancelLeave={cancelLeave}
+        onConfirmLeave={confirmLeave}
+      />
     </div>
   );
 }

@@ -235,7 +235,8 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-sidebar-item.active { background: color-mix(in srgb, var(--sky) 48%, var(--field)); color: var(--navy); }
 .community-sidebar-icon { display: grid; flex: 0 0 30px; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--a) 22%, var(--field)); color: var(--ink-2); font-size: 0.82rem; font-weight: 800; }
 .community-sidebar-item.active .community-sidebar-icon { background: color-mix(in srgb, var(--sky) 60%, var(--field)); color: var(--navy); }
-.community-sidebar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-sidebar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.community-sidebar-muted { flex: none; opacity: 0.78; }
 .community-sidebar-status { padding: 7px; color: var(--ink-3); font-size: 0.88rem; }
 .community-page { display: grid; gap: 17px; }
 .community-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
@@ -336,6 +337,108 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-pagination { display: flex; justify-content: center; align-items: center; gap: 13px; color: var(--ink-2); font-size: 0.85rem; font-weight: 700; }
 .community-pagination .btn { margin: 0; }
 .content-detail { display: grid; gap: 15px; max-width: 850px; margin: 0 auto; }
+
+/* community right-click context menu + leave confirmation */
+.community-context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 215px;
+  max-width: min(270px, calc(100vw - 20px));
+  padding: 6px;
+  border-radius: 16px;
+  display: grid;
+  gap: 2px;
+  background: color-mix(in srgb, var(--bg) 94%, var(--glass));
+  box-shadow: 0 20px 48px -12px rgba(10, 14, 28, 0.36), 0 1px 0 var(--hi) inset;
+}
+html[data-theme="dark"] .community-context-menu {
+  background: #28292c;
+  border-color: #3c4043;
+  box-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.72);
+}
+.community-context-head {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--field-edge);
+  margin-bottom: 2px;
+}
+.community-context-head b {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.community-context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.community-context-menu button:hover:not(:disabled),
+.community-context-menu button:focus-visible { background: var(--field); }
+.community-context-menu button:disabled { opacity: 0.6; cursor: wait; }
+.community-context-menu button.danger { color: var(--bad); }
+.community-context-menu button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+.community-context-menu hr {
+  width: 100%;
+  height: 1px;
+  margin: 3px 0;
+  border: 0;
+  background: var(--field-edge);
+}
+
+.community-leave-dialog {
+  width: min(390px, calc(100vw - 32px));
+  max-width: none;
+  padding: 20px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+.community-leave-dialog:modal { overscroll-behavior: contain; }
+.community-leave-dialog::backdrop {
+  background: rgba(8, 12, 24, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.community-leave-dialog h1 { font-size: 1.9rem; line-height: 1.1; }
+.community-leave-dialog > p { margin-top: 8px; color: var(--ink-2); }
+.community-leave-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.community-leave-actions button {
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--field-edge);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 700;
+}
+.community-leave-actions .community-leave-confirm {
+  border-color: #b32638;
+  background: #d93045;
+  color: #fff;
+}
+.community-leave-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 @media (max-width: 900px) {
   .admin-hub-layout { grid-template-columns: 1fr; gap: 14px; }

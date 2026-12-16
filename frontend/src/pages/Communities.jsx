@@ -3,13 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BellOff, Search, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { joinCommunity, listCommunities } from "../api/communities";
-import { listMutedCommunities } from "../api/notifications";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
+import { useCommunityActions } from "../hooks/useCommunityActions";
 import GlassCard from "../components/ui/GlassCard";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
+import CommunityContextMenu from "../components/community/CommunityContextMenu";
 
 export default function Communities() {
   const { user } = useAuth();
@@ -20,17 +21,33 @@ export default function Communities() {
   const [joinCode, setJoinCode] = useState("");
   const [working, setWorking] = useState("");
   const [actionError, setActionError] = useState("");
-  const [mutedCommunityIds, setMutedCommunityIds] = useState(() => new Set());
 
-  useEffect(() => {
-    let active = true;
-    listMutedCommunities()
-      .then((res) => active && setMutedCommunityIds(new Set(res.communityIds || [])))
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const {
+    mutedCommunityIds,
+    mutingCommunityId,
+    leaving,
+    menuState,
+    confirmCommunity,
+    closeMenu,
+    openContextMenu,
+    handleContextKeyDown,
+    toggleCommunityMute,
+    requestLeave,
+    cancelLeave,
+    confirmLeave,
+  } = useCommunityActions({
+    onError: setActionError,
+    onLeft: (leftCommunity) => {
+      setCommunityList((current) =>
+        current.items
+          ? {
+              ...current,
+              items: current.items.filter((item) => item.id !== leftCommunity.id),
+            }
+          : current,
+      );
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -87,7 +104,6 @@ export default function Communities() {
             </Button>
           </form>
         </GlassCard>
-
       </div>
 
       <div className="community-list-heading">
@@ -115,7 +131,14 @@ export default function Communities() {
           {communities.map((community) => {
             const isMuted = mutedCommunityIds.has(community.id);
             return (
-              <GlassCard as={Link} to={`/communities/${community.id}`} className="community-card" key={community.id}>
+              <GlassCard
+                as={Link}
+                to={`/communities/${community.id}`}
+                className="community-card"
+                key={community.id}
+                onContextMenu={(event) => openContextMenu(event, community)}
+                onKeyDown={(event) => handleContextKeyDown(event, community)}
+              >
                 <div className="community-card-top">
                   <div className="community-card-icon"><Users size={22} /></div>
                   {isMuted && (
@@ -136,6 +159,19 @@ export default function Communities() {
           })}
         </div>
       )}
+
+      <CommunityContextMenu
+        menuState={menuState}
+        confirmCommunity={confirmCommunity}
+        mutedCommunityIds={mutedCommunityIds}
+        mutingCommunityId={mutingCommunityId}
+        leaving={leaving}
+        onCloseMenu={closeMenu}
+        onToggleMute={toggleCommunityMute}
+        onRequestLeave={requestLeave}
+        onCancelLeave={cancelLeave}
+        onConfirmLeave={confirmLeave}
+      />
     </div>
   );
 }
