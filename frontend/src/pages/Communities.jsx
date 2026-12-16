@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Search, Users } from "lucide-react";
+import { ArrowRight, BellOff, Search, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { joinCommunity, listCommunities } from "../api/communities";
+import { listMutedCommunities } from "../api/notifications";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
 import GlassCard from "../components/ui/GlassCard";
@@ -19,6 +20,17 @@ export default function Communities() {
   const [joinCode, setJoinCode] = useState("");
   const [working, setWorking] = useState("");
   const [actionError, setActionError] = useState("");
+  const [mutedCommunityIds, setMutedCommunityIds] = useState(() => new Set());
+
+  useEffect(() => {
+    let active = true;
+    listMutedCommunities()
+      .then((res) => active && setMutedCommunityIds(new Set(res.communityIds || [])))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -100,18 +112,28 @@ export default function Communities() {
         </GlassCard>
       ) : (
         <div className="grid">
-          {communities.map((community) => (
-            <GlassCard as={Link} to={`/communities/${community.id}`} className="community-card" key={community.id}>
-              <div className="community-card-icon"><Users size={22} /></div>
-              <h3>{community.name}</h3>
-              <p>{community.description || "A place to learn and share together."}</p>
-              <div className="community-card-meta">
-                <span>{community.memberCount} {community.memberCount === 1 ? "member" : "members"}</span>
-                <span>Created {fmtDate(community.createdAt)}</span>
-              </div>
-              <span className="community-card-link">Open community <ArrowRight size={16} /></span>
-            </GlassCard>
-          ))}
+          {communities.map((community) => {
+            const isMuted = mutedCommunityIds.has(community.id);
+            return (
+              <GlassCard as={Link} to={`/communities/${community.id}`} className="community-card" key={community.id}>
+                <div className="community-card-top">
+                  <div className="community-card-icon"><Users size={22} /></div>
+                  {isMuted && (
+                    <span className="community-muted-pill" title="Notifications muted">
+                      <BellOff size={13} aria-hidden="true" /> Muted
+                    </span>
+                  )}
+                </div>
+                <h3>{community.name}</h3>
+                <p>{community.description || "A place to learn and share together."}</p>
+                <div className="community-card-meta">
+                  <span>{community.memberCount} {community.memberCount === 1 ? "member" : "members"}</span>
+                  <span>Created {fmtDate(community.createdAt)}</span>
+                </div>
+                <span className="community-card-link">Open community <ArrowRight size={16} /></span>
+              </GlassCard>
+            );
+          })}
         </div>
       )}
     </div>

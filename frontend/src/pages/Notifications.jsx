@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Bell, Check, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import {
   deleteNotification,
+  listMutedCommunities,
+  listMutedContent,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  muteCommunity,
+  muteContent,
+  unmuteCommunity,
+  unmuteContent,
 } from "../api/notifications";
 import { msg } from "../api/http";
 import { useNotifications } from "../context/useNotifications";
@@ -18,6 +24,7 @@ import {
   getNotificationCategory,
   getNotificationDestination,
   getNotificationDetails,
+  getNotificationMuteTarget,
 } from "../utils/notifications";
 
 const PAGE_SIZE = 20;
@@ -27,11 +34,22 @@ const CATEGORY_TABS = [
   ...NOTIFICATION_CATEGORIES.map(({ id, label }) => ({ id, label })),
 ];
 
-function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) {
+function NotificationItem({
+  notification,
+  busy,
+  muteBusy,
+  isTargetMuted,
+  muteTarget,
+  onMarkRead,
+  onOpen,
+  onDelete,
+  onToggleMute,
+}) {
   const navigate = useNavigate();
   const details = getNotificationDetails(notification.type);
   const Icon = details.icon;
   const destination = getNotificationDestination(notification);
+  const activityAt = notification.updatedAt || notification.createdAt;
 
   const handleCardClick = (event) => {
     if (!destination || busy) return;
@@ -53,9 +71,16 @@ function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) 
       </div>
       <div className="notification-copy">
         <div className="notification-meta">
-          <span>{details.label}</span>
-          <time dateTime={notification.createdAt}>
-            {formatNotificationTime(notification.createdAt)}
+          <span className="notification-meta-label">
+            {details.label}
+            {notification.unreadCount > 1 && (
+              <span className="notification-group-count">
+                {notification.unreadCount} updates
+              </span>
+            )}
+          </span>
+          <time dateTime={activityAt}>
+            {formatNotificationTime(activityAt)}
           </time>
         </div>
         <p>{notification.message}</p>
@@ -72,6 +97,22 @@ function NotificationItem({ notification, busy, onMarkRead, onOpen, onDelete }) 
           {!notification.isRead && (
             <button type="button" onClick={() => onMarkRead(notification)} disabled={busy}>
               <Check size={14} aria-hidden="true" /> Mark read
+            </button>
+          )}
+          {muteTarget && (
+            <button
+              type="button"
+              className={`notification-mute-btn ${isTargetMuted ? "muted" : ""}`}
+              onClick={() => onToggleMute(muteTarget, isTargetMuted)}
+              disabled={busy || muteBusy}
+              aria-pressed={isTargetMuted}
+            >
+              {isTargetMuted ? <BellOff size={14} aria-hidden="true" /> : <Bell size={14} aria-hidden="true" />}
+              {muteBusy
+                ? "Saving…"
+                : isTargetMuted
+                  ? `Muted (${muteTarget.label})`
+                  : `Mute ${muteTarget.label}`}
             </button>
           )}
           <button
@@ -106,6 +147,9 @@ export default function Notifications() {
   const [busyId, setBusyId] = useState("");
   const [busyAction, setBusyAction] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [mutedContentIds, setMutedContentIds] = useState(() => new Set());
+  const [mutedCommunityIds, setMutedCommunityIds] = useState(() => new Set());
+  const [mutingTargetKey, setMutingTargetKey] = useState("");
   const requestKey = `${category}:${unreadOnly}:${reloadKey}`;
   const hasCurrentPage = pageData.key === requestKey;
   const notifications = hasCurrentPage ? pageData.notifications : [];
@@ -152,6 +196,20 @@ export default function Notifications() {
       active = false;
     };
   }, [category, requestKey, unreadOnly]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listMutedContent(), listMutedCommunities()])
+      .then(([contentRes, communityRes]) => {
+        if (!active) return;
+        setMutedContentIds(new Set(contentRes.contentIds || []));
+        setMutedCommunityIds(new Set(communityRes.communityIds || []));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const activeCategoryUnread =
     category === "all" ? unreadCount : (categoryUnreadCounts[category] ?? 0);
@@ -253,6 +311,47 @@ export default function Notifications() {
     }
   };
 
+  const handleToggleMute = async (target, isMuted) => {
+    const key = `${target.kind}:${target.id}`;
+    if (mutingTargetKey) return;
+    setMutingTargetKey(key);
+    try {
+      if (target.kind === "content") {
+        if (isMuted) {
+          await unmuteContent(target.id);
+          setMutedContentIds((prev) => {
+            const next = new Set(prev);
+            next.delete(target.id);
+            return next;
+          });
+          toast.ok("Unmuted notifications for this item.");
+        } else {
+          await muteContent(target.id);
+          setMutedContentIds((prev) => new Set(prev).add(target.id));
+          toast.ok("Muted notifications for this item.");
+        }
+      } else {
+        if (isMuted) {
+          await unmuteCommunity(target.id);
+          setMutedCommunityIds((prev) => {
+            const next = new Set(prev);
+            next.delete(target.id);
+            return next;
+          });
+          toast.ok("Community notifications unmuted.");
+        } else {
+          await muteCommunity(target.id);
+          setMutedCommunityIds((prev) => new Set(prev).add(target.id));
+          toast.ok("Community notifications muted.");
+        }
+      }
+    } catch (requestError) {
+      toast.err(msg(requestError));
+    } finally {
+      setMutingTargetKey("");
+    }
+  };
+
   const activeCategoryMeta = NOTIFICATION_CATEGORIES.find((item) => item.id === category);
 
   return (
@@ -344,16 +443,29 @@ export default function Notifications() {
           </div>
         ) : (
           <div className="notification-list">
-            {notifications.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
-                busy={busyId === notification.id}
-                onOpen={handleOpen}
-                onMarkRead={handleMarkRead}
-                onDelete={handleDelete}
-              />
-            ))}
+            {notifications.map((notification) => {
+              const muteTarget = getNotificationMuteTarget(notification);
+              const isTargetMuted = muteTarget
+                ? muteTarget.kind === "content"
+                  ? mutedContentIds.has(muteTarget.id)
+                  : mutedCommunityIds.has(muteTarget.id)
+                : false;
+              const targetKey = muteTarget ? `${muteTarget.kind}:${muteTarget.id}` : "";
+              return (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  busy={busyId === notification.id}
+                  muteBusy={!!targetKey && mutingTargetKey === targetKey}
+                  isTargetMuted={isTargetMuted}
+                  muteTarget={muteTarget}
+                  onOpen={handleOpen}
+                  onMarkRead={handleMarkRead}
+                  onDelete={handleDelete}
+                  onToggleMute={handleToggleMute}
+                />
+              );
+            })}
           </div>
         )}
 

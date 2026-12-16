@@ -268,6 +268,16 @@ html[data-theme="dark"] .notifications-popover {
   white-space: nowrap;
 }
 
+.notifications-popover-group-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .notifications-popover-unread-dot {
   width: 7px;
   height: 7px;
@@ -563,6 +573,23 @@ html[data-theme="dark"] .notifications-popover {
   font-weight: 500;
 }
 
+.notification-meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-group-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .notification-meta time {
   flex: none;
   font-weight: 500;
@@ -600,8 +627,16 @@ html[data-theme="dark"] .notifications-popover {
   color: #3239ff;
 }
 
-.notification-actions button:not(.notification-delete) {
+.notification-actions button:not(.notification-delete):not(.notification-mute-btn) {
   color: #289a37;
+}
+
+.notification-actions .notification-mute-btn {
+  color: var(--ink-2);
+}
+
+.notification-actions .notification-mute-btn.muted {
+  color: var(--coral);
 }
 
 .notification-actions button:hover,

@@ -330,7 +330,8 @@ export default function NotificationsBell() {
                   {items.map((notification) => {
                     const details = getNotificationDetails(notification.type);
                     const Icon = details.icon;
-                    const compactTime = formatNotificationTime(notification.createdAt, {
+                    const activityAt = notification.updatedAt || notification.createdAt;
+                    const compactTime = formatNotificationTime(activityAt, {
                       compact: true,
                     });
                     return (
@@ -350,7 +351,12 @@ export default function NotificationsBell() {
                           </span>
                         </span>
                         <span className="notifications-popover-item-meta">
-                          <time dateTime={notification.createdAt}>{compactTime}</time>
+                          {notification.unreadCount > 1 && (
+                            <span className="notifications-popover-group-count">
+                              {notification.unreadCount}
+                            </span>
+                          )}
+                          <time dateTime={activityAt}>{compactTime}</time>
                           {!notification.isRead && (
                             <span className="notifications-popover-unread-dot" aria-label="Unread" />
                           )}

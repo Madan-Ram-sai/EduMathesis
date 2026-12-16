@@ -1,10 +1,18 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, Trash2 } from "lucide-react";
+import { Bell, BellOff, CalendarDays, Trash2 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
 import { fmtDate } from "../../utils/validate";
 
-export default function ContentCard({ item, currentUser, onDelete, showDetailsLink = true }) {
+export default function ContentCard({
+  item,
+  currentUser,
+  onDelete,
+  showDetailsLink = true,
+  isMuted = false,
+  busyMute = false,
+  onToggleMute,
+}) {
   const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
 
   return (
@@ -37,11 +45,27 @@ export default function ContentCard({ item, currentUser, onDelete, showDetailsLi
 
       <div className="content-card-actions">
         {showDetailsLink && <Link className="soft" to={`/content/${item.id}`}>Open details</Link>}
-        {canDelete && onDelete && (
-          <button type="button" className="content-delete" onClick={() => onDelete(item)} aria-label="Delete content">
-            <Trash2 size={16} /> Delete
-          </button>
-        )}
+        <div className="content-card-buttons">
+          {onToggleMute && (
+            <button
+              type="button"
+              className={`mute-btn ${isMuted ? "muted" : ""}`}
+              onClick={() => onToggleMute(item)}
+              disabled={busyMute}
+              aria-pressed={isMuted}
+              aria-label={isMuted ? "Unmute notifications for this content" : "Mute notifications for this content"}
+              title={isMuted ? "Unmute notifications" : "Mute notifications"}
+            >
+              {isMuted ? <BellOff size={15} aria-hidden="true" /> : <Bell size={15} aria-hidden="true" />}
+              {busyMute ? "Saving…" : isMuted ? "Muted" : "Mute"}
+            </button>
+          )}
+          {canDelete && onDelete && (
+            <button type="button" className="content-delete" onClick={() => onDelete(item)} aria-label="Delete content">
+              <Trash2 size={16} /> Delete
+            </button>
+          )}
+        </div>
       </div>
     </GlassCard>
   );

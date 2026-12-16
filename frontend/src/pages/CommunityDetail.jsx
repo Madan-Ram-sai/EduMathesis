@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Send, Users, Video } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Send, Users, Video } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
@@ -18,6 +18,14 @@ import {
   listCommunityFeed,
   uploadVideoToCloudinary,
 } from "../api/content";
+import {
+  listMutedCommunities,
+  listMutedContent,
+  muteCommunity,
+  muteContent,
+  unmuteCommunity,
+  unmuteContent,
+} from "../api/notifications";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
 import GlassCard from "../components/ui/GlassCard";
@@ -56,6 +64,10 @@ export default function CommunityDetail() {
   const [memberPage, setMemberPage] = useState(1);
   const [joinCode, setJoinCode] = useState(null);
   const [codeOptions, setCodeOptions] = useState({ expiresInDays: "7", maxUses: "" });
+  const [mutedCommunityIds, setMutedCommunityIds] = useState(() => new Set());
+  const [mutedContentIds, setMutedContentIds] = useState(() => new Set());
+  const [mutingCommunity, setMutingCommunity] = useState(false);
+  const [mutingContentId, setMutingContentId] = useState("");
   const feedKey = JSON.stringify([id, feedType, feedVersion]);
   const memberKey = JSON.stringify([id, memberPage, memberQuery, memberRole]);
 
@@ -92,6 +104,26 @@ export default function CommunityDetail() {
       active = false;
     };
   }, [id, feedType, feedVersion, feedKey]);
+
+  useEffect(() => {
+    let active = true;
+    listMutedCommunities()
+      .then((res) => active && setMutedCommunityIds(new Set(res.communityIds || [])))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    listMutedContent(id)
+      .then((res) => active && setMutedContentIds(new Set(res.contentIds || [])))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   useEffect(() => {
     if (activeTab !== "members") return undefined;
@@ -228,6 +260,59 @@ export default function CommunityDetail() {
     }
   };
 
+  const isCommunityMuted = mutedCommunityIds.has(id);
+
+  const toggleCommunityMute = async () => {
+    if (mutingCommunity) return;
+    setMutingCommunity(true);
+    setActionError("");
+    try {
+      if (isCommunityMuted) {
+        await unmuteCommunity(id);
+        setMutedCommunityIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        toast.ok("Community notifications unmuted");
+      } else {
+        await muteCommunity(id);
+        setMutedCommunityIds((prev) => new Set(prev).add(id));
+        toast.ok("Community notifications muted");
+      }
+    } catch (e) {
+      setActionError(msg(e));
+    } finally {
+      setMutingCommunity(false);
+    }
+  };
+
+  const toggleContentMute = async (item) => {
+    if (mutingContentId) return;
+    setMutingContentId(item.id);
+    setActionError("");
+    const currentlyMuted = mutedContentIds.has(item.id);
+    try {
+      if (currentlyMuted) {
+        await unmuteContent(item.id);
+        setMutedContentIds((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+        toast.ok("Notifications unmuted for this item");
+      } else {
+        await muteContent(item.id);
+        setMutedContentIds((prev) => new Set(prev).add(item.id));
+        toast.ok("Notifications muted for this item");
+      }
+    } catch (e) {
+      toast.err(msg(e));
+    } finally {
+      setMutingContentId("");
+    }
+  };
+
   const leave = async () => {
     if (!window.confirm(`Leave ${community.name}?`)) return;
     setWorking("leave");
@@ -286,7 +371,22 @@ export default function CommunityDetail() {
             <small>{community.memberCount} members · Created {fmtDate(community.createdAt)}</small>
           </div>
           <div className="community-heading-actions">
-            {community.joinedAt && <Button className="sm" variant="ghost" onClick={leave} loading={working === "leave"} disabled={!!working} icon={<DoorOpen size={16} />}>Leave</Button>}
+            <div className="community-heading-buttons">
+              {canWrite && (
+                <Button
+                  className={`sm community-mute-btn ${isCommunityMuted ? "is-muted" : ""}`}
+                  variant="ghost"
+                  onClick={toggleCommunityMute}
+                  loading={mutingCommunity}
+                  disabled={!!working || mutingCommunity}
+                  aria-pressed={isCommunityMuted}
+                  icon={isCommunityMuted ? <BellOff size={16} /> : <Bell size={16} />}
+                >
+                  {isCommunityMuted ? "Muted" : "Mute"}
+                </Button>
+              )}
+              {community.joinedAt && <Button className="sm" variant="ghost" onClick={leave} loading={working === "leave"} disabled={!!working} icon={<DoorOpen size={16} />}>Leave</Button>}
+            </div>
             {community.joinedAt && <span className="community-joined">Joined {fmtDate(community.joinedAt)}</span>}
           </div>
         </GlassCard>
@@ -317,7 +417,17 @@ export default function CommunityDetail() {
             ) : feed?.length ? (
               <>
                 <div className="content-list">
-                  {feed.map((item) => <ContentCard key={item.id} item={item} currentUser={user} onDelete={removeContent} />)}
+                  {feed.map((item) => (
+                    <ContentCard
+                      key={item.id}
+                      item={item}
+                      currentUser={user}
+                      onDelete={removeContent}
+                      isMuted={mutedContentIds.has(item.id)}
+                      busyMute={mutingContentId === item.id}
+                      onToggleMute={toggleContentMute}
+                    />
+                  ))}
                 </div>
                 {feedCursor && <Button className="sm" variant="ghost" loading={feedLoading} onClick={loadMore}>Load more</Button>}
               </>
