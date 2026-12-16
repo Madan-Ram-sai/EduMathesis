@@ -94,9 +94,10 @@ model User {
   conversationsAsUserOne   Conversation[]            @relation("conversation_user_one")
   conversationsAsUserTwo   Conversation[]            @relation("conversation_user_two")
   chatMessages             ChatMessage[]
-  notifications            Notification[]
-  contentNotificationMutes ContentNotificationMute[]
-  gradedSubmissions        AssignmentSubmission[]    @relation("assignment_grader")
+  notifications              Notification[]
+  contentNotificationMutes   ContentNotificationMute[]
+  communityNotificationMutes CommunityNotificationMute[]
+  gradedSubmissions          AssignmentSubmission[]    @relation("assignment_grader")
   commentsDeleted          Comment[]                 @relation("comment_deleter")
 
   @@map("users")
@@ -173,8 +174,9 @@ model Community {
   deletedAt     DateTime?         @map("deleted_at") @db.Timestamptz
   members       CommunityMember[]
   inviteLinks   InviteLink[]
-  contents      Content[]
-  notifications Notification[]
+  contents          Content[]
+  notifications     Notification[]
+  notificationMutes CommunityNotificationMute[]
 
   @@index([createdBy], map: "idx_communities_created_by")
   @@map("communities")
@@ -390,4 +392,18 @@ model ContentNotificationMute {
   @@unique([userId, contentId])
   @@index([contentId], map: "idx_content_notif_mutes_content_id")
   @@map("content_notification_mutes")
+}
+
+// Per-user, per-community notification mute
+model CommunityNotificationMute {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  communityId String    @map("community_id") @db.Uuid
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([userId, communityId])
+  @@index([communityId], map: "idx_community_notif_mutes_community_id")
+  @@map("community_notification_mutes")
 }

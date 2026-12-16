@@ -10,6 +10,9 @@ import {
   muteContentService,
   unmuteContentService,
   listMutedContentService,
+  muteCommunityService,
+  unmuteCommunityService,
+  listMutedCommunitiesService,
 } from "../services/notifications.services.js";
 
 const createNotification = asyncHandler(async (req, res) => {
@@ -102,6 +105,30 @@ const listMutedContent = asyncHandler(async (req, res) => {
   );
 });
 
+const muteCommunity = asyncHandler(async (req, res) => {
+  const result = await muteCommunityService(req.user, req.params.communityId);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "community notifications muted successfully"),
+  );
+});
+
+const unmuteCommunity = asyncHandler(async (req, res) => {
+  const result = await unmuteCommunityService(req.user.id, req.params.communityId);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "community notifications unmuted successfully"),
+  );
+});
+
+const listMutedCommunities = asyncHandler(async (req, res) => {
+  const result = await listMutedCommunitiesService(req.user.id);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "muted communities retrieved successfully"),
+  );
+});
+
 export {
   createNotification,
   listOfNotifcations,
@@ -112,4 +139,7 @@ export {
   muteContent,
   unmuteContent,
   listMutedContent,
+  muteCommunity,
+  unmuteCommunity,
+  listMutedCommunities,
 };

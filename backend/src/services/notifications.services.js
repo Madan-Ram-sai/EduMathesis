@@ -104,6 +104,24 @@ async function createNotificationService(notificationInput, db = prisma) {
     return null;
   };
 
+  const resolveMuteCommunityId = (notification) => {
+    if (notification.communityId) return notification.communityId;
+    if (notification.refType === NOTIFICATION_REF_TYPES.COMMUNITY) return notification.refId;
+    return null;
+  };
+
+  const targetCommunityIds = [
+    ...new Set(notifications.map(resolveMuteCommunityId).filter(Boolean)),
+  ];
+  let mutedCommunityPairs = new Set();
+  if (targetCommunityIds.length) {
+    const communityMutes = await db.communityNotificationMute.findMany({
+      where: { userId: { in: userIds }, communityId: { in: targetCommunityIds } },
+      select: { userId: true, communityId: true },
+    });
+    mutedCommunityPairs = new Set(communityMutes.map((m) => `${m.userId}:${m.communityId}`));
+  }
+
   const contentIds = [
     ...new Set(notifications.map(resolveMuteContentId).filter(Boolean)),
   ];
@@ -119,6 +137,10 @@ async function createNotificationService(notificationInput, db = prisma) {
   // Collapse duplicate keys within one batch so ON CONFLICT DO UPDATE does not hit the same row twice
   const byKey = new Map();
   for (const n of notifications) {
+    const muteCommunityId = resolveMuteCommunityId(n);
+    if (muteCommunityId && mutedCommunityPairs.has(`${n.userId}:${muteCommunityId}`)) {
+      continue;
+    }
     const muteContentId = resolveMuteContentId(n);
     if (muteContentId && mutedPairs.has(`${n.userId}:${muteContentId}`)) {
       continue;
@@ -399,6 +421,56 @@ const listMutedContentService = async (userId, communityId = null) => {
   return { contentIds: rows.map((row) => row.contentId) };
 };
 
+/* ---------- Per-community mute / unmute ---------- */
+const muteCommunityService = async (user, communityId) => {
+  assertUuid(communityId, "communityId");
+  const community = await prisma.community.findFirst({
+    where: { id: communityId, deletedAt: null },
+    select: { id: true },
+  });
+  if (!community) {
+    throw new ApiError(404, "Community not found");
+  }
+
+  if (user.role !== "admin") {
+    const member = await prisma.communityMember.findFirst({
+      where: { userId: user.id, communityId },
+      select: { id: true },
+    });
+    if (!member) {
+      throw new ApiError(403, "You are not a member of this community");
+    }
+  }
+
+  await prisma.communityNotificationMute.upsert({
+    where: { userId_communityId: { userId: user.id, communityId } },
+    create: { userId: user.id, communityId },
+    update: {},
+  });
+
+  return { communityId, muted: true };
+};
+
+const unmuteCommunityService = async (userId, communityId) => {
+  assertUuid(communityId, "communityId");
+  await prisma.communityNotificationMute.deleteMany({
+    where: { userId, communityId },
+  });
+  return { communityId, muted: false };
+};
+
+const listMutedCommunitiesService = async (userId) => {
+  const rows = await prisma.communityNotificationMute.findMany({
+    where: {
+      userId,
+      community: { deletedAt: null },
+    },
+    select: { communityId: true },
+    orderBy: { createdAt: "desc" },
+  });
+  return { communityIds: rows.map((row) => row.communityId) };
+};
+
 export {
   createNotificationService,
   getNotificationsService,
@@ -409,4 +481,7 @@ export {
   muteContentService,
   unmuteContentService,
   listMutedContentService,
+  muteCommunityService,
+  unmuteCommunityService,
+  listMutedCommunitiesService,
 };
