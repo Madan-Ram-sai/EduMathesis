@@ -3,9 +3,13 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import {
   createNotificationService,
   getNotificationsService,
+  getUnreadCountService,
   markNotificationReadService,
   markAllNotificationsReadService,
   removeNotificationService,
+  muteContentService,
+  unmuteContentService,
+  listMutedContentService,
 } from "../services/notifications.services.js";
 
 const createNotification = asyncHandler(async (req, res) => {
@@ -29,6 +33,14 @@ const listOfNotifcations = asyncHandler(async (req, res) => {
 
   return res.status(200).json(
     new ApiResponse(200, notifications, "notifications retrieved successfully"),
+  );
+});
+
+const getUnreadCount = asyncHandler(async (req, res) => {
+  const result = await getUnreadCountService(req.user.id);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "unread count retrieved successfully"),
   );
 });
 
@@ -63,10 +75,41 @@ const removeNotification = asyncHandler(async (req, res) => {
   );
 });
 
+const muteContent = asyncHandler(async (req, res) => {
+  const result = await muteContentService(req.user, req.params.contentId);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "content notifications muted successfully"),
+  );
+});
+
+const unmuteContent = asyncHandler(async (req, res) => {
+  const result = await unmuteContentService(req.user.id, req.params.contentId);
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "content notifications unmuted successfully"),
+  );
+});
+
+const listMutedContent = asyncHandler(async (req, res) => {
+  const result = await listMutedContentService(
+    req.user.id,
+    req.query.communityId || null,
+  );
+
+  return res.status(200).json(
+    new ApiResponse(200, result, "muted content retrieved successfully"),
+  );
+});
+
 export {
   createNotification,
   listOfNotifcations,
+  getUnreadCount,
   markNotificationRead,
   markAllNotificationsRead,
   removeNotification,
+  muteContent,
+  unmuteContent,
+  listMutedContent,
 };
