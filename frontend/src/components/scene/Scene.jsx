@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, MessageCircle } from "lucide-react";
 import Board from "./Board";
 import ChatCard from "./ChatCard";
@@ -10,7 +10,7 @@ import { useScene } from "./SceneContext";
 import { chatsFor, notices } from "./people";
 import { prefersReducedMotion } from "../../utils/validate";
 
-const SCENE_MS = 10000; // hidden timer: how long each scene is on screen before the next one (until you click a tab)
+const SCENE_MS = 12000; // hidden timer: how long each scene is on screen before the next one (until you click a tab)
 
 const TABS = [
   { id: "lesson", label: "Lesson", Icon: BookOpen },
@@ -31,17 +31,23 @@ export default function Scene({ variant = "register" }) {
   const [locked, setLocked] = useState(false);
   const [chatLive, setChatLive] = useState(false); // the chat starts the first time it is shown, then never stops
   const [toast, setToast] = useState(null);
-
-  if (stage === "chat" && !chatLive) setChatLive(true);
+  const scripts = useMemo(() => chatsFor(variant), [variant]);
 
   useEffect(() => {
     if (!auto || locked) return;
-    const t = setTimeout(() => setStage((s) => (s === "lesson" ? "chat" : "lesson")), SCENE_MS);
+    const t = setTimeout(() => {
+      setStage((s) => {
+        const next = s === "lesson" ? "chat" : "lesson";
+        if (next === "chat") setChatLive(true);
+        return next;
+      });
+    }, SCENE_MS);
     return () => clearTimeout(t);
   }, [stage, locked, auto]);
 
   const pick = (id) => {
     setLocked(true);
+    if (id === "chat") setChatLive(true);
     setStage(id);
   };
 
@@ -55,7 +61,7 @@ export default function Scene({ variant = "register" }) {
         </div>
         {chatLive && (
           <div className={`layer ${stage === "chat" ? "on" : ""}`} aria-hidden={stage !== "chat"}>
-            <ChatCard scripts={chatsFor(variant)} onToast={setToast} />
+            <ChatCard scripts={scripts} onToast={setToast} />
           </div>
         )}
       </div>
