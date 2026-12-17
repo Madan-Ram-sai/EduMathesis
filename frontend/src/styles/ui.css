@@ -67,9 +67,8 @@ html[data-theme="dark"]:has(.app-page) .app-page .glass {
 /* ============ brand ============ */
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 1.15rem var(--f-head); width: fit-content; }
 .mark {
-  width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
-  background: var(--sun); color: var(--navy); font: 700 1.3rem var(--f-head);
-  border: 2px solid var(--navy); box-shadow: 0 3px 0 var(--navy);
+  width: 40px; height: 40px; border-radius: 9px;
+  object-fit: cover; object-position: center;
 }
 
 /* ============ buttons ============ */
