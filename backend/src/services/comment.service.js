@@ -4,6 +4,8 @@ import { assertUuid, int, str } from "../utils/validate.js";
 import { getContentAccessService } from "./access.service.js";
 import { authorSelect } from "./content.service.js";
 import { createNotificationService } from "./notifications.services.js";
+import { cursorOrder, cursorWhere, pageOf } from "../utils/cursor.js";
+
 
 // Queries live here directly (no repository), as agreed for this module.
 const withAuthor = { user: { select: authorSelect } };
@@ -45,3 +47,28 @@ export const addCommentService = async (user, contentId, body) => {
   });
 };
 
+
+
+// Newest threads first (cursor), replies oldest first.
+export const listCommentsService = async (user, contentId, { cursor, limit }) => {
+  await getContentAccessService(user, contentId);
+  const take = int(limit, "limit", { min: 1, max: 50, def: 20 });
+  const rows = await prisma.comment.findMany({
+    where: { contentId, parentCommentId: null, deletedAt: null, ...cursorWhere(cursor) },
+    orderBy: cursorOrder,
+    take: take + 1,
+    include: withAuthor,
+  });
+  const { items, nextCursor } = pageOf(rows, take);
+  const replies = items.length
+    ? await prisma.comment.findMany({
+        where: { parentCommentId: { in: items.map((c) => c.id) }, deletedAt: null },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        include: withAuthor,
+      })
+    : [];
+  return {
+    items: items.map((c) => ({ ...shape(c), replies: replies.filter((r) => r.parentCommentId === c.id).map(shape) })),
+    nextCursor,
+  };
+};
