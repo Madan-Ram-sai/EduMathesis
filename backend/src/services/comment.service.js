@@ -1,0 +1,47 @@
+import { prisma } from "../db/index.js";
+import { ApiError } from "../utils/ApiError.js";
+import { assertUuid, int, str } from "../utils/validate.js";
+import { getContentAccessService } from "./access.service.js";
+import { authorSelect } from "./content.service.js";
+import { createNotificationService } from "./notifications.services.js";
+
+// Queries live here directly (no repository), as agreed for this module.
+const withAuthor = { user: { select: authorSelect } };
+const shape = ({ user, ...c }) => ({ ...c, author: user });
+
+// Threads are one level deep: replying to a reply joins the same thread.
+export const addCommentService = async (user, contentId, body) => {
+  const { content } = await getContentAccessService(user, contentId);
+  const text = str(body.content, "content", { max: 2000 });
+
+  let replyTo = null;
+  if (body.parentId) {
+    assertUuid(body.parentId, "parentId");
+    replyTo = await prisma.comment.findFirst({ where: { id: body.parentId, contentId, deletedAt: null } });
+    if (!replyTo) throw new ApiError(404, "Parent comment not found on this content");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const comment = await tx.comment.create({
+      data: { userId: user.id, contentId, body: text, parentCommentId: replyTo ? (replyTo.parentCommentId ?? replyTo.id) : null },
+      include: withAuthor,
+    });
+    // reply -> author of the comment replied to; top-level -> author of the content
+    const recipientId = replyTo ? replyTo.userId : content.createdBy;
+    if (recipientId !== user.id) {
+      await createNotificationService(
+        {
+          userId: recipientId,
+          type: "doubt_reply",
+          refType: content.contentType,
+          refId: content.id,
+          communityId: content.communityId,
+          message: replyTo ? `${user.name} replied to your comment` : `${user.name} commented on your ${content.contentType}`,
+        },
+        tx,
+      );
+    }
+    return shape(comment);
+  });
+};
+
