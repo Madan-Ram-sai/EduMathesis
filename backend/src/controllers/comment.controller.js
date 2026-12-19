@@ -4,6 +4,7 @@ import {
   addCommentService,
   listCommentsService,
   editCommentService,
+  deleteCommentService
 } from "../services/comment.service.js";
 
 export const addComment = asyncHandler(async (req, res) => {
@@ -26,3 +27,10 @@ export const editComment = asyncHandler(async (req, res) => {
     new ApiResponse(200, comment, "Comment updated"),
   );
 })
+
+export const deleteComment = asyncHandler(async (req, res) => {
+  const result = await deleteCommentService(req.user, req.params.id);
+  res.status(200).json(
+    new ApiResponse(200, result, "Comment deleted"),
+  );
+});
