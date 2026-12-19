@@ -72,3 +72,24 @@ export const listCommentsService = async (user, contentId, { cursor, limit }) =>
     nextCursor,
   };
 };
+
+const findLive = async (id) => {
+  assertUuid(id, "comment id");
+  const comment = await prisma.comment.findFirst({ where: { id, deletedAt: null } });
+  if (!comment) throw new ApiError(404, "Comment not found");
+  return comment;
+};
+
+
+// Author only.
+export const editCommentService = async (user, id, body) => {
+  const comment = await findLive(id);
+  if (comment.userId !== user.id) throw new ApiError(403, "Only the author can edit this comment");
+  await getContentAccessService(user, comment.contentId);
+  const text = str(body.content, "content", { max: 2000 });
+  return shape(await prisma.comment.update({
+    where: { id },
+    data: { body: text, editedAt: new Date() },
+    include: withAuthor,
+  }));
+};
