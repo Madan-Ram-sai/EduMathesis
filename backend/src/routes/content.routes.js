@@ -9,6 +9,7 @@ import {
   getUploadSignature,
   listCommunityFeed,
 } from "../controllers/content.controller.js";
+import commentRoutes from "./comment.routes.js";
 
 // Mount at /api/v1 (paths below are absolute under it).
 const router = Router();
@@ -20,5 +21,7 @@ router.post("/communities/:communityId/videos", requireCommunityMember, createVi
 router.post("/communities/:communityId/posts", requireCommunityMember, createPost);
 router.get("/content/:id", getContent);
 router.delete("/content/:id", deleteContent);
+
+router.use(commentRoutes);
 
 export default router;
