@@ -15,57 +15,108 @@ import {
   removeCommunityMembersService,
 } from "../services/community.service.js";
 
-const ok = (res, code, data, message) => res.status(code).json(new ApiResponse(code, data, message));
-
 export const createCommunity = asyncHandler(async (req, res) => {
-  ok(res, 201, await createCommunityService(req.user, req.body ?? {}), "Community created");
+  const community = await createCommunityService(req.user, req.body ?? {});
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, community, "Community created"));
 });
 
 export const listMyCommunities = asyncHandler(async (req, res) => {
-  ok(res, 200, await listCommunitiesForUserService(req.user, req.query.q?.toString().trim()), "OK");
+  const communities = await listCommunitiesForUserService(
+    req.user,
+    req.query.q?.toString().trim()
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, communities, "OK"));
 });
 
 export const getCommunity = asyncHandler(async (req, res) => {
-  ok(res, 200, await getCommunityDetailsService(req.community, req.membership), "OK");
+  const community = await getCommunityDetailsService(
+    req.community,
+    req.membership
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, community, "OK"));
 });
 
 export const getCommunityMembers = asyncHandler(async (req, res) => {
   const { role, q } = req.query;
-  ok(res, 200, await listMembersService(req.community.id, { role, q }, paging(req.query)), "OK");
+  const members = await listMembersService(
+    req.community.id,
+    { role, q },
+    paging(req.query)
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, members, "OK"));
 });
 
 export const generateJoinCode = asyncHandler(async (req, res) => {
   if (!req.isTeacherHere) throw new ApiError(403, "Only teachers of this community can create join codes");
-  ok(res, 201, await createJoinCodeService(req.user, req.community, req.body ?? {}), "Join code created");
+
+  const joinCode = await createJoinCodeService(
+    req.user,
+    req.community,
+    req.body ?? {}
+  );
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, joinCode, "Join code created"));
 });
 
 export const joinWithCode = asyncHandler(async (req, res) => {
-  ok(res, 200, await joinCommunityByCodeService(req.user, req.body?.code), "You joined the community");
+  const community = await joinCommunityByCodeService(
+    req.user,
+    req.body?.code
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, community, "You joined the community"));
 });
 
 export const leaveCommunity = asyncHandler(async (req, res) => {
   await leaveCommunityService(req.user, assertUuid(req.params.id, "community id"));
-  ok(res, 200, {}, "You left the community");
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, {}, "You left the community"));
 });
 
 export const removeCommunityMember = asyncHandler(async (req, res) => {
   await removeCommunityMemberService(req.params.id, req.params.userId);
-  ok(res, 200, {}, "Member removed from the community");
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, {}, "Member removed from the community"));
 });
 
 export const removeCommunityMembers = asyncHandler(async (req, res) => {
   const result = await removeCommunityMembersService(req.params.id, req.body?.userIds);
-  ok(
-    res,
-    200,
-    result,
-    result.removedCount === 1
-      ? "Member removed from the community"
-      : `${result.removedCount} members removed from the community`,
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      result,
+      result.removedCount === 1
+        ? "Member removed from the community"
+        : `${result.removedCount} members removed from the community`
+    )
   );
 });
 
 export const deleteCommunity = asyncHandler(async (req, res) => {
   await deleteCommunityService(req.params.id);
-  ok(res, 200, {}, "Community deleted");
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, {}, "Community deleted"));
 });
