@@ -36,7 +36,7 @@ export const createVideoService = async (user, community, body) => {
     const video = await tx.video.create({
       data: { id: content.id, title, description, videoUrl, thumbnailUrl },
     });
-    
+
     await notifyCommunityMembersService(
       community.id,
       user.id,
@@ -54,10 +54,10 @@ export const createVideoService = async (user, community, body) => {
   return created;
 };
 
-export const createPostService = async (user, community, isTeacherHere, body) => {
+export const createPostService = async (user, community, isTeacher, body) => {
   const type = body.type ?? "general";
   if (!POST_TYPES.includes(type)) throw new ApiError(400, `type must be one of ${POST_TYPES.join(", ")}`);
-  if (type === "announcement" && !isTeacherHere) throw new ApiError(403, "Only teachers can post announcements");
+  if (type === "announcement" && !isTeacher) throw new ApiError(403, "Only teachers can post announcements");
   const content = str(body.content, "content", { max: 5000 });
 
   return prisma.$transaction(async (tx) => {

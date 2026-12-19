@@ -11,7 +11,7 @@ import {
 } from "../services/content.service.js";
 
 const teachersOnly = (req) => {
-  if (!req.isTeacherHere) throw new ApiError(403, "Only teachers of this community can upload videos");
+  if (!req.isTeacher) throw new ApiError(403, "Only teachers can upload videos");
 };
 
 export const getUploadSignature = asyncHandler(async (req, res) => {
@@ -42,7 +42,7 @@ export const createPost = asyncHandler(async (req, res) => {
   const post = await createPostService(
     req.user,
     req.community,
-    req.isTeacherHere,
+    req.isTeacher,
     req.body ?? {}
   );
 

@@ -3,7 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { assertUuid } from "../utils/validate.js";
 
 // The one membership/role rule used by content, comments, assignments and mutes:
-// members and admins pass. A teacher here = teacher role + member (admins count everywhere).
+// Members and admins pass. Teacher authorization comes from the global user role.
 export const communityAccessService = async (user, communityId) => {
   const membership = await prisma.communityMember.findFirst({ where: { userId: user.id, communityId } });
   
@@ -11,7 +11,7 @@ export const communityAccessService = async (user, communityId) => {
   if (!membership && user.role !== "admin") throw new ApiError(403, "You are not a member of this community");
   return {
     membership,
-    isTeacherHere: user.role === "admin" || (user.role === "teacher" && !!membership),
+    isTeacher: user.role === "admin" || user.role === "teacher",
   };
 };
 

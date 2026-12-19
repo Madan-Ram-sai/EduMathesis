@@ -94,12 +94,12 @@ export const editCommentService = async (user, id, body) => {
   }));
 };
 
-// Author, a teacher of that community, or an admin. A thread starter takes its replies with it.
+// Author, a global teacher, or an admin. A thread starter takes its replies with it.
 export const deleteCommentService = async (user, id) => {
   const comment = await findLive(id);
   if (comment.userId !== user.id) {
-    const { isTeacherHere } = await getContentAccessService(user, comment.contentId);
-    if (!isTeacherHere) throw new ApiError(403, "You can't delete this comment");
+    const { isTeacher } = await getContentAccessService(user, comment.contentId);
+    if (!isTeacher) throw new ApiError(403, "You can't delete this comment");
   }
   const { count } = await prisma.comment.updateMany({
     where: { OR: [{ id }, { parentCommentId: id }], deletedAt: null },

@@ -59,7 +59,7 @@ export const getCommunityMembers = asyncHandler(async (req, res) => {
 });
 
 export const generateJoinCode = asyncHandler(async (req, res) => {
-  if (!req.isTeacherHere) throw new ApiError(403, "Only teachers of this community can create join codes");
+  if (!req.isTeacher) throw new ApiError(403, "Only teachers can create join codes");
 
   const joinCode = await createJoinCodeService(
     req.user,

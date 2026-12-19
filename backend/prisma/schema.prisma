@@ -22,11 +22,6 @@ enum TeacherRequestStatus {
   rejected
 }
 
-enum CommunityRole {
-  student
-  teacher
-}
-
 enum ContentType {
   video
   post
@@ -64,41 +59,41 @@ enum NotificationType {
 }
 
 model User {
-  id                       String                    @id @default(uuid()) @db.Uuid
-  name                     String                    @db.VarChar(255)
-  username                 String                    @unique @db.VarChar(255)
-  email                    String                    @unique @db.VarChar(255)
-  passwordHash             String?                   @map("password_hash") @db.VarChar(255)
-  avatarUrl                String?                   @default("") @map("avatar_url") @db.Text
-  bio                      String?                   @default("") @db.Text
-  role                     Role                      @default(student)
-  isEmailVerified          Boolean                   @default(false) @map("is_email_verified")
-  oauthProvider            String?                   @map("oauth_provider") @db.VarChar(50)
-  oauthId                  String?                   @map("oauth_id") @db.VarChar(255)
-  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt                DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt                DateTime?                 @map("deleted_at") @db.Timestamptz
-  emailVerifications       EmailVerification[]
-  passwordResets           PasswordReset[]
-  refreshTokens            RefreshToken[]
-  teacherRequests          TeacherRequest[]          @relation("teacher_requester")
-  reviewedTeacherRequests  TeacherRequest[]          @relation("teacher_reviewer")
-  communitiesCreated       Community[]               @relation("community_creator")
-  communityMemberships     CommunityMember[]
-  inviteLinksCreated       InviteLink[]
-  contentsCreated          Content[]
-  comments                 Comment[]
-  assignmentSubmissions    AssignmentSubmission[]
-  chatRequestsSent         ChatRequest[]             @relation("chat_request_sender")
-  chatRequestsReceived     ChatRequest[]             @relation("chat_request_receiver")
-  conversationsAsUserOne   Conversation[]            @relation("conversation_user_one")
-  conversationsAsUserTwo   Conversation[]            @relation("conversation_user_two")
-  chatMessages             ChatMessage[]
+  id                         String                      @id @default(uuid()) @db.Uuid
+  name                       String                      @db.VarChar(255)
+  username                   String                      @unique @db.VarChar(255)
+  email                      String                      @unique @db.VarChar(255)
+  passwordHash               String?                     @map("password_hash") @db.VarChar(255)
+  avatarUrl                  String?                     @default("") @map("avatar_url") @db.Text
+  bio                        String?                     @default("") @db.Text
+  role                       Role                        @default(student)
+  isEmailVerified            Boolean                     @default(false) @map("is_email_verified")
+  oauthProvider              String?                     @map("oauth_provider") @db.VarChar(50)
+  oauthId                    String?                     @map("oauth_id") @db.VarChar(255)
+  createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt                  DateTime?                   @map("deleted_at") @db.Timestamptz
+  emailVerifications         EmailVerification[]
+  passwordResets             PasswordReset[]
+  refreshTokens              RefreshToken[]
+  teacherRequests            TeacherRequest[]            @relation("teacher_requester")
+  reviewedTeacherRequests    TeacherRequest[]            @relation("teacher_reviewer")
+  communitiesCreated         Community[]                 @relation("community_creator")
+  communityMemberships       CommunityMember[]
+  inviteLinksCreated         InviteLink[]
+  contentsCreated            Content[]
+  comments                   Comment[]
+  assignmentSubmissions      AssignmentSubmission[]
+  chatRequestsSent           ChatRequest[]               @relation("chat_request_sender")
+  chatRequestsReceived       ChatRequest[]               @relation("chat_request_receiver")
+  conversationsAsUserOne     Conversation[]              @relation("conversation_user_one")
+  conversationsAsUserTwo     Conversation[]              @relation("conversation_user_two")
+  chatMessages               ChatMessage[]
   notifications              Notification[]
   contentNotificationMutes   ContentNotificationMute[]
   communityNotificationMutes CommunityNotificationMute[]
-  gradedSubmissions          AssignmentSubmission[]    @relation("assignment_grader")
-  commentsDeleted          Comment[]                 @relation("comment_deleter")
+  gradedSubmissions          AssignmentSubmission[]      @relation("assignment_grader")
+  commentsDeleted            Comment[]                   @relation("comment_deleter")
 
   @@map("users")
 }
@@ -164,16 +159,16 @@ model TeacherRequest {
 }
 
 model Community {
-  id            String            @id @default(uuid()) @db.Uuid
-  name          String            @db.VarChar(255)
-  description   String?           @default("") @db.Text
-  createdBy     String            @map("created_by") @db.Uuid
-  creator       User              @relation("community_creator", fields: [createdBy], references: [id], onDelete: Cascade)
-  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt     DateTime?         @map("deleted_at") @db.Timestamptz
-  members       CommunityMember[]
-  inviteLinks   InviteLink[]
+  id                String                      @id @default(uuid()) @db.Uuid
+  name              String                      @db.VarChar(255)
+  description       String?                     @default("") @db.Text
+  createdBy         String                      @map("created_by") @db.Uuid
+  creator           User                        @relation("community_creator", fields: [createdBy], references: [id], onDelete: Cascade)
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt         DateTime?                   @map("deleted_at") @db.Timestamptz
+  members           CommunityMember[]
+  inviteLinks       InviteLink[]
   contents          Content[]
   notifications     Notification[]
   notificationMutes CommunityNotificationMute[]
@@ -183,15 +178,14 @@ model Community {
 }
 
 model CommunityMember {
-  id              String        @id @default(uuid()) @db.Uuid
-  communityId     String        @map("community_id") @db.Uuid
-  community       Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  userId          String        @map("user_id") @db.Uuid
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleInCommunity CommunityRole @default(student) @map("role_in_community")
-  joinedAt        DateTime      @default(now()) @map("joined_at") @db.Timestamptz
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  id          String    @id @default(uuid()) @db.Uuid
+  communityId String    @map("community_id") @db.Uuid
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   @@unique([communityId, userId])
   @@index([userId], map: "idx_community_members_user_id")
