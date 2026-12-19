@@ -3,6 +3,8 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import {
   createAssignmentService,
   submitAssignmentService,
+  listSubmissionsService,
+  gradeSubmissionService,
 } from "../services/assignment.service.js";
 
 const createAssignment = asyncHandler(async (req, res) => {
@@ -20,7 +22,23 @@ const submitAssignment = asyncHandler(async (req, res) => {
   );
 });
 
+const listSubmissions = asyncHandler(async (req, res) => {
+  const submissions = await listSubmissionsService(req.user, req.params.id, req.query);
+  res.status(200).json(
+    new ApiResponse(200, submissions, "OK"),
+  );
+});
+
+const gradeSubmission = asyncHandler(async (req, res) => {
+  const result = await gradeSubmissionService(req.user, req.params.submissionId, req.body ?? {});
+  res.status(200).json(
+    new ApiResponse(200, result, "Graded"),
+  );
+});
+
 export {
   createAssignment,
   submitAssignment,
+  listSubmissions,
+  gradeSubmission,
 };
