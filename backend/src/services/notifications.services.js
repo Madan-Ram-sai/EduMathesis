@@ -205,6 +205,16 @@ async function createNotificationService(notificationInput, db = prisma) {
   });
 }
 
+// Notify every member of a community except one user (usually the author).
+const notifyCommunityMembersService = async (communityId, exceptUserId, data, db = prisma) => {
+  const members = await db.communityMember.findMany({
+    where: { communityId, NOT: { userId: exceptUserId } },
+    select: { userId: true },
+  });
+  if (!members.length) return { count: 0 };
+  return createNotificationService(members.map(({ userId }) => ({ ...data, userId, communityId })), db);
+};
+
 // this is for getting notifications for a user. It will return the notifications in descending order of creation date. 
 // It will also return the total count of notifications for the user. It will also return the notifications in paginated form. 
 // The limit and offset can be passed as query parameters. The default limit is 20 and the maximum limit is 100.
@@ -473,6 +483,7 @@ const listMutedCommunitiesService = async (userId) => {
 
 export {
   createNotificationService,
+  notifyCommunityMembersService,
   getNotificationsService,
   getUnreadCountService,
   markNotificationReadService,

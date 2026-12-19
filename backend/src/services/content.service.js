@@ -2,7 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { ApiError } from "../utils/ApiError.js";
 import { assertUuid, int, str } from "../utils/validate.js";
 import { prisma } from "../db/index.js";
-import { createNotificationService } from "./notifications.services.js";
+import { notifyCommunityMembersService } from "./notifications.services.js";
 
 const POST_TYPES = ["announcement", "doubt", "general"];
 const authorSelect = { id: true, name: true, username: true, avatarUrl: true, role: true };
@@ -36,23 +36,18 @@ export const createVideoService = async (user, community, body) => {
     const video = await tx.video.create({
       data: { id: content.id, title, description, videoUrl, thumbnailUrl },
     });
-    const members = await tx.communityMember.findMany({
-      where: { communityId: community.id, NOT: { userId: user.id } },
-      select: { userId: true },
-    });
-    if (members.length) {
-      await createNotificationService(
-        members.map(({ userId }) => ({
-          userId,
-          type: "new_video",
-          refType: "video",
-          refId: content.id,
-          communityId: community.id,
-          message: `New video: ${title}`,
-        })),
-        tx,
-      );
-    }
+    
+    await notifyCommunityMembersService(
+      community.id,
+      user.id,
+      {
+        type: "new_video",
+        refType: "video",
+        refId: content.id,
+        message: `New video: ${title}`,
+      },
+      tx,
+    );
 
     return { ...content, ...video, type: "video" };
   });
