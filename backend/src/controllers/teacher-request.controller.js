@@ -10,18 +10,42 @@ import {
 
 export const requestTeacherRole = asyncHandler(async (req, res) => {
   const data = await createTeacherRequestService(req.user);
-  res.status(201).json(new ApiResponse(201, data, "Request sent. An admin will review it."));
+
+  return res
+    .status(201)
+    .json(
+      new ApiResponse(
+        201,
+        data,
+        "Request sent. An admin will review it."
+      )
+    );
 });
 
 export const getMyRequest = asyncHandler(async (req, res) => {
-  res.status(200).json(new ApiResponse(200, await getMyRequestService(req.user), "OK"));
+  const data = await getMyRequestService(req.user);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, data, "OK"));
 });
 
 export const getPendingRequests = asyncHandler(async (req, res) => {
-  res.status(200).json(new ApiResponse(200, await listPendingRequestsService(paging(req.query)), "OK"));
+  const data = await listPendingRequestsService(paging(req.query));
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, data, "OK"));
 });
 
 export const reviewRequest = asyncHandler(async (req, res) => {
-  const data = await reviewTeacherRequestService(req.user, req.params.id, req.body?.decision);
-  res.status(200).json(new ApiResponse(200, data, `Request ${data.status}`));
+  const data = await reviewTeacherRequestService(
+    req.user,
+    req.params.id,
+    req.body?.decision
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, data, `Request ${data.status}`));
 });

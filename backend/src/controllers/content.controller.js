@@ -10,34 +10,74 @@ import {
   listFeedService,
 } from "../services/content.service.js";
 
-const ok = (res, code, data, message) => res.status(code).json(new ApiResponse(code, data, message));
 const teachersOnly = (req) => {
   if (!req.isTeacherHere) throw new ApiError(403, "Only teachers of this community can upload videos");
 };
 
 export const getUploadSignature = asyncHandler(async (req, res) => {
   teachersOnly(req);
-  ok(res, 200, getCloudinarySignatureService(req.community), "OK");
+
+  const signature = getCloudinarySignatureService(req.community);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, signature, "OK"));
 });
 
 export const createVideo = asyncHandler(async (req, res) => {
   teachersOnly(req);
-  ok(res, 201, await createVideoService(req.user, req.community, req.body ?? {}), "Video published");
+
+  const video = await createVideoService(
+    req.user,
+    req.community,
+    req.body ?? {}
+  );
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, video, "Video published"));
 });
 
 export const createPost = asyncHandler(async (req, res) => {
-  ok(res, 201, await createPostService(req.user, req.community, req.isTeacherHere, req.body ?? {}), "Post created");
+  const post = await createPostService(
+    req.user,
+    req.community,
+    req.isTeacherHere,
+    req.body ?? {}
+  );
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, post, "Post created"));
 });
 
 export const listCommunityFeed = asyncHandler(async (req, res) => {
   const { type, cursor, limit } = req.query;
-  ok(res, 200, await listFeedService(req.community.id, { type, cursor, limit }), "OK");
+  const feed = await listFeedService(
+    req.community.id,
+    { type, cursor, limit }
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, feed, "OK"));
 });
 
 export const getContent = asyncHandler(async (req, res) => {
-  ok(res, 200, await getContentService(req.user, req.params.id), "OK");
+  const content = await getContentService(req.user, req.params.id);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, content, "OK"));
 });
 
 export const deleteContent = asyncHandler(async (req, res) => {
-  ok(res, 200, await deleteContentService(req.user, req.params.id), "Deleted");
+  const deletedContent = await deleteContentService(
+    req.user,
+    req.params.id
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, deletedContent, "Deleted"));
 });
