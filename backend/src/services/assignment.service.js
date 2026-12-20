@@ -2,7 +2,7 @@ import { prisma } from "../db/index.js";
 import { ApiError } from "../utils/ApiError.js";
 import { assertUuid, date, paging, str } from "../utils/validate.js";
 import { getContentAccessService } from "./access.service.js";
-import { authorSelect } from "./content.service.js";
+import { authorSelect,listFeedService } from "./content.service.js";
 import { cloudUrl } from "./cloudinary.service.js";
 import {
   createNotificationService,
@@ -121,5 +121,17 @@ export const gradeSubmissionService = async (user, submissionId, body) => {
       tx,
     );
     return graded;
+  });
+};
+
+export const listAssignmentsService = async(user, communityId, query) => {
+  assertUuid(communityId, "community id");
+  
+  const { cursor, limit } = query;
+
+  return listFeedService(user, communityId, {
+    type: "assignment",
+    cursor,
+    limit,
   });
 };

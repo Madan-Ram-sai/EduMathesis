@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { requireCommunityMember, requireRole, requireTeacherHere } from "../middlewares/role.middleware.js";
-import { getUploadSignature, listAssignments } from "../controllers/content.controller.js";
+import { getUploadSignature } from "../controllers/content.controller.js";
 import {
   createAssignment,
   gradeSubmission,
   listSubmissions,
   submitAssignment,
+  listAssignments,
 } from "../controllers/assignment.controller.js";
 
 // Sub-router of content.routes.js (already behind verifyJWT, mounted at /api/v1).
