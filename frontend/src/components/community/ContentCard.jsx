@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bell, BellOff, CalendarDays, Trash2 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
@@ -13,10 +13,22 @@ export default function ContentCard({
   busyMute = false,
   onToggleMute,
 }) {
+  const navigate = useNavigate();
   const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
 
+  const handleCardClick = (event) => {
+    if (!showDetailsLink) return;
+    if (event.target.closest("a, button, video, input, select, textarea, label")) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(`/content/${item.id}`);
+  };
+
   return (
-    <GlassCard as="article" className={`content-card content-${item.type}`}>
+    <GlassCard
+      as="article"
+      className={`content-card content-${item.type} ${showDetailsLink ? "clickable" : ""}`}
+      onClick={showDetailsLink ? handleCardClick : undefined}
+    >
       <div className="content-card-header">
         <Avatar user={item.author} size={42} />
         <div className="content-author">
