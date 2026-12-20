@@ -173,11 +173,10 @@
 .dtp-pop {
   position: absolute;
   z-index: 60;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  min-width: 280px;
-  max-width: 360px;
+  top: -30px;
+  right: calc(100% + 12px);
+  left: auto;
+  width: 360px;
   padding: 14px;
   border-radius: 22px;
   background: color-mix(in srgb, var(--bg) 90%, white);
@@ -186,7 +185,10 @@
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
-.dtp-pop.up { top: auto; bottom: calc(100% + 8px); }
+.dtp-pop.time-only {
+  width: 320px;
+  padding: 10px;
+}
 
 /* calendar (react-day-picker) */
 .dtp-pop .rdp-root { width: 100%; }
@@ -256,9 +258,10 @@
 .dtp-quick button:hover { color: var(--ink); border-color: var(--a); }
 .dtp-quick button.on { color: var(--ink); border-color: var(--a); background: color-mix(in srgb, var(--a) 28%, var(--field)); }
 .dtp-time-row { display: flex; align-items: center; gap: 8px; }
-.dtp-time-row select {
+.dtp-input {
   height: 40px;
-  min-width: 62px;
+  min-width: 0;
+  flex: 1;
   padding: 0 10px;
   border: 1px solid var(--field-edge);
   border-radius: 12px;
@@ -270,11 +273,14 @@
   text-align: center;
   cursor: pointer;
 }
-.dtp-time-row select:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
-.dtp-colon { font-weight: 900; color: var(--ink-2); }
+.dtp-input {
+  cursor: text;
+}
+.dtp-input:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
 .dtp-ampm { display: flex; margin-left: auto; padding: 3px; border-radius: 12px; background: var(--field); border: 1px solid var(--field-edge); }
 .dtp-ampm button { height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 0.8rem; font-weight: 800; cursor: pointer; }
 .dtp-ampm button.on { background: linear-gradient(135deg, var(--a), var(--a2, var(--a))); color: var(--btn-ink, #14203f); }
+.dtp-time-error { color: var(--coral); font-size: 0.76rem; font-weight: 700; }
 
 .dtp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--field-edge); }
 .dtp-foot span { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
