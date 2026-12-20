@@ -9,6 +9,7 @@ import Avatar from "../components/ui/Avatar";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 export default function Teachers({ adminMode = false }) {
   const { user } = useAuth();
@@ -18,6 +19,7 @@ export default function Teachers({ adminMode = false }) {
   const [listQuery, setListQuery] = useState(null);
   const [err, setErr] = useState("");
   const [working, setWorking] = useState(null);
+  const [confirmTeacher, setConfirmTeacher] = useState(null);
 
   // debounced search; ignore stale responses
   useEffect(() => {
@@ -35,14 +37,17 @@ export default function Teachers({ adminMode = false }) {
 
   const currentList = listQuery === q ? list : null;
 
-  const changeToStudent = async (teacher) => {
-    if (!window.confirm(`Change ${teacher.name}'s role to student? Their teacher permissions will be removed.`)) return;
+  const confirmDemote = async () => {
+    if (!confirmTeacher || working) return;
+    const teacher = confirmTeacher;
     setWorking(teacher.id);
     try {
       await demoteTeacher(teacher.id);
       setList((current) => current?.filter((item) => item.id !== teacher.id) ?? current);
+      setConfirmTeacher(null);
       toast.ok(`${teacher.name} is now a student`);
     } catch (error) {
+      setConfirmTeacher(null);
       toast.err(msg(error));
     } finally {
       setWorking(null);
@@ -86,7 +91,7 @@ export default function Teachers({ adminMode = false }) {
                   variant="ghost"
                   loading={working === t.id}
                   disabled={!!working}
-                  onClick={() => changeToStudent(t)}
+                  onClick={() => setConfirmTeacher(t)}
                   icon={<GraduationCap size={16} />}
                 >
                   Set as student
@@ -96,6 +101,21 @@ export default function Teachers({ adminMode = false }) {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmTeacher}
+        title={`Change ${confirmTeacher?.name || "teacher"}'s role?`}
+        confirmLabel="Yes, set as student"
+        busyLabel="Updating…"
+        busy={!!working}
+        onCancel={() => !working && setConfirmTeacher(null)}
+        onConfirm={confirmDemote}
+      >
+        <p>
+          Change <strong>{confirmTeacher?.name}</strong>&apos;s role to student? Their teacher
+          permissions will be removed.
+        </p>
+      </ConfirmDialog>
     </>
   );
 }

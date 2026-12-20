@@ -13,6 +13,7 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 const MEMBER_PAGE_SIZE = 15;
 const SECTIONS = [
@@ -77,6 +78,7 @@ function CommunityManagement() {
   const [actionError, setActionError] = useState("");
   const [newCommunity, setNewCommunity] = useState({ name: "", description: "" });
   const [working, setWorking] = useState("");
+  const [confirmDeleteCommunity, setConfirmDeleteCommunity] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -104,15 +106,18 @@ function CommunityManagement() {
     }
   };
 
-  const removeCommunity = async (community) => {
-    if (!window.confirm(`Delete "${community.name}"? It will be hidden from members, but its data will be retained.`)) return;
+  const removeCommunity = async () => {
+    if (!confirmDeleteCommunity || working) return;
+    const community = confirmDeleteCommunity;
     setWorking(community.id);
     setActionError("");
     try {
       await deleteCommunity(community.id);
       setCommunities((items) => items.filter((item) => item.id !== community.id));
+      setConfirmDeleteCommunity(null);
       toast.ok("Community deleted");
     } catch (error) {
+      setConfirmDeleteCommunity(null);
       setActionError(msg(error));
     } finally {
       setWorking("");
@@ -156,7 +161,7 @@ function CommunityManagement() {
                   <Button className="sm" variant="ghost" onClick={() => navigate(`/admin/communities/${community.id}/members`)}>
                     Manage members
                   </Button>
-                  <Button className="sm" variant="ghost" loading={working === community.id} disabled={!!working} onClick={() => removeCommunity(community)} icon={<Trash2 size={15} />}>
+                  <Button className="sm" variant="ghost" loading={working === community.id} disabled={!!working} onClick={() => setConfirmDeleteCommunity(community)} icon={<Trash2 size={15} />}>
                     Delete
                   </Button>
                 </div>
@@ -167,6 +172,21 @@ function CommunityManagement() {
           <GlassCard className="empty"><Users size={34} /><h3>No communities yet</h3><p>Create a community to get started.</p></GlassCard>
         ) : null}
       </section>
+
+      <ConfirmDialog
+        open={!!confirmDeleteCommunity}
+        title={`Delete ${confirmDeleteCommunity?.name || "community"}?`}
+        confirmLabel="Yes, delete"
+        busyLabel="Deleting…"
+        busy={!!working && working === confirmDeleteCommunity?.id}
+        onCancel={() => !working && setConfirmDeleteCommunity(null)}
+        onConfirm={removeCommunity}
+      >
+        <p>
+          Delete <strong>{confirmDeleteCommunity?.name}</strong>? It will be hidden from members,
+          but its data will be retained.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

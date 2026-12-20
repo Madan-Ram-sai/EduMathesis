@@ -34,6 +34,7 @@ import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import ContentCard from "../components/community/ContentCard";
 import CommunityContextMenu from "../components/community/CommunityContextMenu";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 const PAGE_SIZE = 20;
 const MEMBER_PAGE_SIZE = 12;
@@ -68,6 +69,8 @@ export default function CommunityDetail() {
   const [codeOptions, setCodeOptions] = useState({ expiresInDays: "7", maxUses: "" });
   const [mutedContentIds, setMutedContentIds] = useState(() => new Set());
   const [mutingContentId, setMutingContentId] = useState("");
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState(null);
+  const [deletingContent, setDeletingContent] = useState(false);
   const feedKey = JSON.stringify([id, feedType, feedVersion]);
   const memberKey = JSON.stringify([id, memberPage, memberQuery, memberRole]);
 
@@ -262,18 +265,22 @@ export default function CommunityDetail() {
     }
   };
 
-  const removeContent = async (item) => {
-    if (!window.confirm("Delete this post or video? This cannot be undone.")) return false;
+  const confirmRemoveContent = async () => {
+    if (!confirmDeleteItem || deletingContent) return;
+    const item = confirmDeleteItem;
+    setDeletingContent(true);
     try {
       await deleteContent(item.id);
       setFeedState((current) => current.key === feedKey
         ? { ...current, items: (current.items || []).filter((content) => content.id !== item.id) }
         : current);
+      setConfirmDeleteItem(null);
       toast.ok("Content deleted");
-      return true;
     } catch (e) {
+      setConfirmDeleteItem(null);
       setFeedState((current) => current.key === feedKey ? { ...current, error: msg(e) } : current);
-      return false;
+    } finally {
+      setDeletingContent(false);
     }
   };
 
@@ -446,7 +453,7 @@ export default function CommunityDetail() {
                       key={item.id}
                       item={item}
                       currentUser={user}
-                      onDelete={removeContent}
+                      onDelete={(contentItem) => setConfirmDeleteItem(contentItem)}
                       isMuted={mutedContentIds.has(item.id)}
                       busyMute={mutingContentId === item.id}
                       onToggleMute={toggleContentMute}
@@ -585,6 +592,18 @@ export default function CommunityDetail() {
         onCancelLeave={cancelLeave}
         onConfirmLeave={confirmLeave}
       />
+
+      <ConfirmDialog
+        open={!!confirmDeleteItem}
+        title={`Delete this ${confirmDeleteItem?.type === "video" ? "video" : "post"}?`}
+        confirmLabel="Yes, delete"
+        busyLabel="Deleting…"
+        busy={deletingContent}
+        onCancel={() => !deletingContent && setConfirmDeleteItem(null)}
+        onConfirm={confirmRemoveContent}
+      >
+        <p>Are you sure you want to delete this {confirmDeleteItem?.type === "video" ? "video" : "post"}? This cannot be undone.</p>
+      </ConfirmDialog>
     </div>
   );
 }
