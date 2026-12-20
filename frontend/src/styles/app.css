@@ -7,6 +7,21 @@
 .topnav a { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 12px; font-weight: 500; font-size: calc(0.9rem + 1px); text-decoration: none; color: var(--ink-2); }
 .topnav a:hover { color: var(--ink); background: var(--field); }
 .topnav a.active { color: var(--navy); background: var(--a); }
+.topnav-communities { position: relative; }
+.topnav-badge {
+  min-width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #082414;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
 .topright { display: flex; align-items: center; gap: 10px; }
 .topright .icon-btn { width: 40px; height: 40px; }
 .menu { position: relative; }
@@ -281,6 +296,20 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-sidebar-item.active .community-sidebar-icon { background: color-mix(in srgb, var(--sky) 60%, var(--field)); color: var(--navy); }
 .community-sidebar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .community-sidebar-muted { flex: none; opacity: 0.78; }
+.community-sidebar-badge {
+  flex: none;
+  min-width: 21px;
+  height: 21px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #082414;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+}
 .community-sidebar-status { padding: 7px; color: var(--ink-3); font-size: 0.88rem; }
 .community-page { display: grid; gap: 17px; }
 .community-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
@@ -303,8 +332,23 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-card:hover { transform: translateY(-3px); }
 .community-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .community-card-top .community-card-icon { margin-bottom: 0; }
+.community-card-status { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .community-card-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--a) 36%, var(--field)); color: var(--ink); margin-bottom: 10px; }
 .community-muted-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--field-edge); background: var(--field); color: var(--ink-2); font-size: 0.75rem; font-weight: 700; }
+.community-unread-badge {
+  min-width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #082414;
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 3px 10px -2px rgba(37, 211, 102, 0.55);
+}
 .community-card h3 { font-size: 1.35rem; }
 .community-card > p { color: var(--ink-2); margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .community-card-meta { display: flex; justify-content: space-between; gap: 7px; margin-top: auto; padding-top: 15px; color: var(--ink-3); font-size: 0.78rem; font-weight: 700; }

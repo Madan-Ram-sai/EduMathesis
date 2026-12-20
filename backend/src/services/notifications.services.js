@@ -259,12 +259,12 @@ const getNotificationsService = async (
   };
 
   const hasCategoryRows = !categoryTypes || categoryTypes.length > 0;
-  const [notifications, totalCount, unreadCount, unreadByType] =
+  const [notifications, totalCount, unreadCount, unreadByType, unreadByCommunity] =
       await Promise.all([
           hasCategoryRows
               ? prisma.notification.findMany({
                   where: whereClause,
-                  orderBy: { createdAt: "desc" },
+                  orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
                   take: limit,
                   skip: offset,
               })
@@ -276,14 +276,28 @@ const getNotificationsService = async (
               where: { ...baseWhere, isRead: false },
               _count: { _all: true },
           }),
+          prisma.notification.groupBy({
+              by: ["communityId"],
+              where: {
+                  userId,
+                  isRead: false,
+                  communityId: { not: null },
+                  community: { deletedAt: null },
+              },
+              _count: { _all: true },
+          }),
       ]);
 
-  // console.log({ category, totalCount, unreadCount, unreadByType, notifications });
   const unreadCountByType = new Map(
       unreadByType.map((entry) => [entry.type, entry._count._all]),
   );
   const sumCategoryUnread = (types) =>
       types.reduce((total, type) => total + (unreadCountByType.get(type) ?? 0), 0);
+  const communityUnreadCounts = Object.fromEntries(
+      unreadByCommunity
+          .filter((entry) => entry.communityId)
+          .map((entry) => [entry.communityId, entry._count._all]),
+  );
 
   return {
       notifications,
@@ -294,6 +308,7 @@ const getNotificationsService = async (
           chats: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.chats),
           community: sumCategoryUnread(NOTIFICATION_CATEGORY_TYPES.community),
       },
+      communityUnreadCounts,
   };
 };
 
@@ -318,7 +333,7 @@ const markNotificationReadService = async (notificationId, userId) => {
 
   const result = await prisma.notification.updateMany({
       where: { id: notificationId, userId },
-      data: { isRead: true },
+      data: { isRead: true, unreadCount: 0 },
   });
   if (result.count === 0) {
       throw new ApiError(404, "Notification not found");

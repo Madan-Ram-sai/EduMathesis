@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BellOff, Search, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useNotifications } from "../context/useNotifications";
 import { joinCommunity, listCommunities } from "../api/communities";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
@@ -14,6 +15,7 @@ import CommunityContextMenu from "../components/community/CommunityContextMenu";
 
 export default function Communities() {
   const { user } = useAuth();
+  const { communityUnreadCounts, refreshUnreadCount } = useNotifications();
   const navigate = useNavigate();
   const [communityList, setCommunityList] = useState({ query: null, items: null, error: "" });
   const [search, setSearch] = useState("");
@@ -48,6 +50,10 @@ export default function Communities() {
       );
     },
   });
+
+  useEffect(() => {
+    refreshUnreadCount().catch(() => {});
+  }, [refreshUnreadCount]);
 
   useEffect(() => {
     let active = true;
@@ -130,6 +136,7 @@ export default function Communities() {
         <div className="grid">
           {communities.map((community) => {
             const isMuted = mutedCommunityIds.has(community.id);
+            const unread = communityUnreadCounts[community.id] ?? 0;
             return (
               <GlassCard
                 as={Link}
@@ -141,11 +148,22 @@ export default function Communities() {
               >
                 <div className="community-card-top">
                   <div className="community-card-icon"><Users size={22} /></div>
-                  {isMuted && (
-                    <span className="community-muted-pill" title="Notifications muted">
-                      <BellOff size={13} aria-hidden="true" /> Muted
-                    </span>
-                  )}
+                  <div className="community-card-status">
+                    {isMuted && (
+                      <span className="community-muted-pill" title="Notifications muted">
+                        <BellOff size={13} aria-hidden="true" /> Muted
+                      </span>
+                    )}
+                    {unread > 0 && (
+                      <span
+                        className="community-unread-badge"
+                        aria-label={`${unread} unread ${unread === 1 ? "update" : "updates"}`}
+                        title={`${unread} unread ${unread === 1 ? "update" : "updates"}`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <h3>{community.name}</h3>
                 <p>{community.description || "A place to learn and share together."}</p>

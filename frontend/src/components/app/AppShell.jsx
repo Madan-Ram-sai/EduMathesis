@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/useNotifications";
 import Logo from "../ui/Logo";
 import Blobs from "../ui/Blobs";
 import Avatar from "../ui/Avatar";
@@ -24,6 +25,11 @@ const pages = {
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
+  const { communityUnreadCounts } = useNotifications();
+  const communityUnreadTotal = Object.values(communityUnreadCounts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
   const { pathname, key: locationKey } = useLocation();
   const page = pathname.startsWith("/communities/") || pathname.startsWith("/content/")
     ? "community"
@@ -58,7 +64,17 @@ export default function AppShell() {
         <nav className="topnav" aria-label="Main">
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/teachers"><Search size={15} /> Teachers</NavLink>
-          <NavLink to="/communities"><Users size={15} /> Communities</NavLink>
+          <NavLink to="/communities" className="topnav-communities">
+            <Users size={15} /> Communities
+            {communityUnreadTotal > 0 && (
+              <span
+                className="topnav-badge"
+                aria-label={`${communityUnreadTotal} unread community updates`}
+              >
+                {communityUnreadTotal > 99 ? "99+" : communityUnreadTotal}
+              </span>
+            )}
+          </NavLink>
           {user.role === "admin" && <NavLink to="/admin"><ShieldCheck size={15} /> Admin</NavLink>}
         </nav>
         <div className="topright">

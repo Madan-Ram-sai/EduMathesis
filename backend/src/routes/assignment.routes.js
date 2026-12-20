@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireCommunityMember, requireRole, requireTeacherHere } from "../middlewares/role.middleware.js";
+import { requireCommunityMember, requireRole } from "../middlewares/role.middleware.js";
 import { getUploadSignature } from "../controllers/content.controller.js";
 import {
   createAssignment,
@@ -14,8 +14,8 @@ const router = Router();
 const inCommunity = "/communities/:communityId";
 
 router.get(`${inCommunity}/assignments`, requireCommunityMember, listAssignments);
-router.post(`${inCommunity}/assignments`, requireCommunityMember, requireTeacherHere, createAssignment);
-router.post(`${inCommunity}/assignments/signature`, requireCommunityMember, requireTeacherHere, getUploadSignature("assignment"));
+router.post(`${inCommunity}/assignments`, requireCommunityMember, requireRole("teacher", "admin"), createAssignment);
+router.post(`${inCommunity}/assignments/signature`, requireCommunityMember, requireRole("teacher", "admin"), getUploadSignature("assignment"));
 router.post(`${inCommunity}/submissions/signature`, requireCommunityMember, requireRole("student"), getUploadSignature("submission"));
 
 router.post("/assignments/:id/submissions", submitAssignment);

@@ -19,11 +19,13 @@ import {
 } from "../api/content";
 import {
   listMutedContent,
+  markAllNotificationsRead,
   muteContent,
   unmuteContent,
 } from "../api/notifications";
 import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
+import { useNotifications } from "../context/useNotifications";
 import { useCommunityActions } from "../hooks/useCommunityActions";
 import GlassCard from "../components/ui/GlassCard";
 import { Field } from "../components/ui/Field";
@@ -40,6 +42,7 @@ export default function CommunityDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { communityUnreadCounts, markCommunityReadLocally, refreshUnreadCount } = useNotifications();
   const toast = useToast();
   const [communityState, setCommunityState] = useState({ id: null, community: null, error: "" });
   const [communitiesState, setCommunitiesState] = useState({ items: null, error: "" });
@@ -52,6 +55,7 @@ export default function CommunityDetail() {
   const [postBody, setPostBody] = useState("");
   const [video, setVideo] = useState({ title: "", description: "", file: null });
   const videoInputRef = useRef(null);
+  const clearedEntryForRef = useRef(null);
   const [working, setWorking] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [actionError, setActionError] = useState("");
@@ -161,6 +165,28 @@ export default function CommunityDetail() {
   const communityCurrent = communityState.id === id ? communityState : null;
   const community = communityCurrent?.community ?? null;
   const communityError = communityCurrent?.error || "";
+  const currentCommunityUnread = communityUnreadCounts[id] ?? 0;
+
+  useEffect(() => {
+    if (!community || community.id !== id || activeTab !== "feed") return undefined;
+    const isInitialEntry = clearedEntryForRef.current !== id;
+    if (!isInitialEntry && currentCommunityUnread === 0) return undefined;
+
+    clearedEntryForRef.current = id;
+    let active = true;
+    markAllNotificationsRead({ communityId: id })
+      .then((res) => {
+        if (!active) return;
+        markCommunityReadLocally(id);
+        if (res?.updatedCount > 0) {
+          refreshUnreadCount().catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeTab, community, currentCommunityUnread, id, markCommunityReadLocally, refreshUnreadCount]);
   const feedCurrent = feedState.key === feedKey ? feedState : null;
   const feed = feedCurrent?.items ?? null;
   const feedCursor = feedCurrent?.nextCursor ?? null;
@@ -169,7 +195,7 @@ export default function CommunityDetail() {
   const membersCurrent = membersState.key === memberKey ? membersState : null;
   const members = membersCurrent?.data ?? null;
   const membersError = membersCurrent?.error || "";
-  const isTeacherHere = user.role === "admin" || (user.role === "teacher" && !!community?.joinedAt);
+  const isTeacher = user.role === "admin" || (user.role === "teacher" && !!community?.joinedAt);
   const canWrite = user.role === "admin" || !!community?.joinedAt;
 
   const publishPost = async (event) => {
@@ -322,6 +348,7 @@ export default function CommunityDetail() {
             {communitiesState.items.map((item) => {
               const isCurrent = item.id === id;
               const isItemMuted = mutedCommunityIds.has(item.id);
+              const itemUnread = isCurrent ? 0 : (communityUnreadCounts[item.id] ?? 0);
               return (
                 <Link
                   key={item.id}
@@ -334,6 +361,14 @@ export default function CommunityDetail() {
                   <span className="community-sidebar-icon" aria-hidden="true">{item.name.slice(0, 1).toUpperCase()}</span>
                   <span className="community-sidebar-name">{item.name}</span>
                   {isItemMuted && <BellOff size={13} className="community-sidebar-muted" aria-label="Muted" />}
+                  {itemUnread > 0 && (
+                    <span
+                      className="community-sidebar-badge"
+                      aria-label={`${itemUnread} unread`}
+                    >
+                      {itemUnread > 99 ? "99+" : itemUnread}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -435,7 +470,7 @@ export default function CommunityDetail() {
               <p>{community.description || "A place to learn and share together."}</p>
               <button type="button" className="community-aside-link" onClick={() => setActiveTab("members")}>View {community.memberCount} members <ArrowLeft size={15} /></button>
             </GlassCard>
-            {isTeacherHere && (
+            {isTeacher && (
               <GlassCard className="community-aside-card">
                 <h2><KeyRound size={19} /> Invite members</h2>
                 <p>Create a code and share it with learners to let them join.</p>
@@ -465,7 +500,7 @@ export default function CommunityDetail() {
               <select id="post-type" className="community-select" value={postType} onChange={(e) => setPostType(e.target.value)}>
                 <option value="general">General</option>
                 <option value="doubt">Question / doubt</option>
-                {isTeacherHere && <option value="announcement">Announcement</option>}
+                {isTeacher && <option value="announcement">Announcement</option>}
               </select>
               <Field label="Your post" as="textarea" rows={4} maxLength={5000} value={postBody} onChange={(e) => setPostBody(e.target.value)} placeholder="Share an update or ask a question..." required />
               <div className="community-form-footer">
@@ -473,7 +508,7 @@ export default function CommunityDetail() {
                 <Button className="sm" type="submit" loading={working === "post"} disabled={!!working || !postBody.trim()} icon={<Send size={16} />}>Post</Button>
               </div>
             </form>
-            {isTeacherHere && (
+            {isTeacher && (
               <form className="form video-form" onSubmit={publishVideo}>
                 <h3><Video size={18} /> Publish a lesson video</h3>
                 <Field label="Video title" value={video.title} onChange={(e) => setVideo((v) => ({ ...v, title: e.target.value }))} maxLength={200} required />
