@@ -13,7 +13,22 @@ export const createCommunityVideo = (communityId, body) =>
   http.post(`/communities/${communityId}/videos`, body).then(data);
 export const deleteContent = (id) => http.delete(`/content/${id}`).then(data);
 
-export const uploadVideoToCloudinary = (file, signature, onProgress) =>
+export const listCommunityAssignments = (communityId, params = {}) =>
+  http.get(`/communities/${communityId}/assignments`, { params }).then(data);
+export const getAssignmentUploadSignature = (communityId) =>
+  http.post(`/communities/${communityId}/assignments/signature`).then(data);
+export const createCommunityAssignment = (communityId, body) =>
+  http.post(`/communities/${communityId}/assignments`, body).then(data);
+export const getSubmissionUploadSignature = (communityId) =>
+  http.post(`/communities/${communityId}/submissions/signature`).then(data);
+export const submitAssignment = (assignmentId, body) =>
+  http.post(`/assignments/${assignmentId}/submissions`, body).then(data);
+export const listAssignmentSubmissions = (assignmentId, params = {}) =>
+  http.get(`/assignments/${assignmentId}/submissions`, { params }).then(data);
+export const gradeAssignmentSubmission = (submissionId, body) =>
+  http.patch(`/submissions/${submissionId}/grade`, body).then(data);
+
+export const uploadFileToCloudinary = (file, signature, onProgress) =>
   new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
@@ -27,25 +42,27 @@ export const uploadVideoToCloudinary = (file, signature, onProgress) =>
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
     };
-    request.onerror = () => reject(new Error("Video upload failed. Check your connection and try again."));
+    request.onerror = () => reject(new Error("File upload failed. Check your connection and try again."));
     request.onload = () => {
       let result;
       try {
         result = JSON.parse(request.responseText);
       } catch {
-        reject(new Error("The video service returned an invalid response."));
+        reject(new Error("The upload service returned an invalid response."));
         return;
       }
 
       if (request.status < 200 || request.status >= 300) {
-        reject(new Error(result.error?.message || "Video upload failed."));
+        reject(new Error(result.error?.message || "File upload failed."));
         return;
       }
       if (!result.secure_url) {
-        reject(new Error("The video service did not return a video URL."));
+        reject(new Error("The upload service did not return a file URL."));
         return;
       }
       resolve(result);
     };
     request.send(form);
   });
+
+export const uploadVideoToCloudinary = uploadFileToCloudinary;

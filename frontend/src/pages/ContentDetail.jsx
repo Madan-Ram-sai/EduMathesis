@@ -80,6 +80,7 @@ export default function ContentDetail() {
         isMuted={isMuted}
         busyMute={busyMute}
         onToggleMute={handleToggleMute}
+        onUpdated={(updated) => setContentState({ id, content: updated, error: "" })}
       />
     </div>
   );

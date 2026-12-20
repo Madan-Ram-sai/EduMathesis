@@ -3,6 +3,7 @@ import { Bell, BellOff, CalendarDays, Trash2 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
 import { fmtDate } from "../../utils/validate";
+import { AssignmentCard } from "./AssignmentsTab";
 
 export default function ContentCard({
   item,
@@ -12,8 +13,28 @@ export default function ContentCard({
   isMuted = false,
   busyMute = false,
   onToggleMute,
+  onUpdated,
 }) {
   const navigate = useNavigate();
+
+  if (item.type === "assignment") {
+    const isTeacher = currentUser?.role === "admin" || currentUser?.role === "teacher";
+    return (
+      <AssignmentCard
+        item={item}
+        currentUser={currentUser}
+        isTeacher={isTeacher}
+        communityId={item.communityId}
+        isMuted={isMuted}
+        busyMute={busyMute}
+        onToggleMute={onToggleMute}
+        onDelete={onDelete}
+        onUpdated={onUpdated}
+        showDetailsLink={showDetailsLink}
+      />
+    );
+  }
+
   const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
 
   const handleCardClick = (event) => {

@@ -16,7 +16,7 @@ const teachersOnly = (req) => {
 
 export const getUploadSignature = (kind) =>
   asyncHandler(async (req, res) => {
-    teachersOnly(req);
+    if (kind !== "submission") teachersOnly(req);
 
     const signature = getCloudinarySignatureService(
       req.user,

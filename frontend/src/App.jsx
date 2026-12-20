@@ -16,6 +16,7 @@ import BecomeTeacher from "./pages/BecomeTeacher";
 import ChooseTeacher from "./pages/ChooseTeacher";
 import Communities from "./pages/Communities";
 import CommunityDetail from "./pages/CommunityDetail";
+import CreateAssignment from "./pages/CreateAssignment";
 import ContentDetail from "./pages/ContentDetail";
 import AdminHub from "./pages/AdminHub";
 import Notifications from "./pages/Notifications";
@@ -37,6 +38,9 @@ export default function App() {
 
       {/* signed-in app */}
       <Route element={<RequireAuth />}>
+        <Route element={<RequireRole roles={["teacher", "admin"]} />}>
+          <Route path="/communities/:id/assignments/new" element={<CreateAssignment />} />
+        </Route>
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<Profile />} />

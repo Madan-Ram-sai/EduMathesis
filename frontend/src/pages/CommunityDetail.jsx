@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bell, BellOff, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Send, Users, Video } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Bell, BellOff, ClipboardList, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Send, Users, Video } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
@@ -33,6 +33,7 @@ import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import ContentCard from "../components/community/ContentCard";
+import AssignmentsTab from "../components/community/AssignmentsTab";
 import CommunityContextMenu from "../components/community/CommunityContextMenu";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
@@ -51,7 +52,15 @@ export default function CommunityDetail() {
   const [feedType, setFeedType] = useState("");
   const [feedVersion, setFeedVersion] = useState(0);
   const [loadingMoreKey, setLoadingMoreKey] = useState(null);
-  const [activeTab, setActiveTab] = useState("feed");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeTab =
+    tabParam === "assignments" || tabParam === "members" || tabParam === "create"
+      ? tabParam
+      : "feed";
+  const setActiveTab = (tab) => {
+    setSearchParams(tab === "feed" ? {} : { tab }, { replace: true });
+  };
   const [postType, setPostType] = useState("general");
   const [postBody, setPostBody] = useState("");
   const [video, setVideo] = useState({ title: "", description: "", file: null });
@@ -71,6 +80,7 @@ export default function CommunityDetail() {
   const [mutingContentId, setMutingContentId] = useState("");
   const [confirmDeleteItem, setConfirmDeleteItem] = useState(null);
   const [deletingContent, setDeletingContent] = useState(false);
+  const [deletedContentId, setDeletedContentId] = useState("");
   const feedKey = JSON.stringify([id, feedType, feedVersion]);
   const memberKey = JSON.stringify([id, memberPage, memberQuery, memberRole]);
 
@@ -274,6 +284,7 @@ export default function CommunityDetail() {
       setFeedState((current) => current.key === feedKey
         ? { ...current, items: (current.items || []).filter((content) => content.id !== item.id) }
         : current);
+      setDeletedContentId(item.id);
       setConfirmDeleteItem(null);
       toast.ok("Content deleted");
     } catch (e) {
@@ -427,6 +438,7 @@ export default function CommunityDetail() {
         <div className="community-tabs" role="tablist" aria-label="Community sections">
           <button type="button" role="tab" aria-selected={activeTab === "feed"} className={activeTab === "feed" ? "on" : ""} onClick={() => setActiveTab("feed")}><MessageSquare size={16} /> Feed</button>
           {canWrite && <button type="button" role="tab" aria-selected={activeTab === "create"} className={activeTab === "create" ? "on" : ""} onClick={() => setActiveTab("create")}><Plus size={16} /> Create</button>}
+          <button type="button" role="tab" aria-selected={activeTab === "assignments"} className={activeTab === "assignments" ? "on" : ""} onClick={() => setActiveTab("assignments")}><ClipboardList size={16} /> Assignments</button>
           <button type="button" role="tab" aria-selected={activeTab === "members"} className={activeTab === "members" ? "on" : ""} onClick={() => setActiveTab("members")}><Users size={16} /> Members</button>
         </div>
 
@@ -440,6 +452,7 @@ export default function CommunityDetail() {
                 <option value="">All content</option>
                 <option value="post">Posts</option>
                 <option value="video">Videos</option>
+                <option value="assignment">Assignments</option>
               </select>
             </div>
 
@@ -454,6 +467,13 @@ export default function CommunityDetail() {
                       item={item}
                       currentUser={user}
                       onDelete={(contentItem) => setConfirmDeleteItem(contentItem)}
+                      onUpdated={(updated) =>
+                        setFeedState((current) =>
+                          current.key === feedKey && current.items
+                            ? { ...current, items: current.items.map((c) => (c.id === updated.id ? updated : c)) }
+                            : current,
+                        )
+                      }
                       isMuted={mutedContentIds.has(item.id)}
                       busyMute={mutingContentId === item.id}
                       onToggleMute={toggleContentMute}
@@ -532,6 +552,17 @@ export default function CommunityDetail() {
             )}
           </GlassCard>
         </section>
+        ) : activeTab === "assignments" ? (
+          <AssignmentsTab
+            communityId={id}
+            currentUser={user}
+            isTeacher={isTeacher}
+            mutedContentIds={mutedContentIds}
+            mutingContentId={mutingContentId}
+            onToggleMute={toggleContentMute}
+            onDeleteAssignment={(contentItem) => setConfirmDeleteItem(contentItem)}
+            deletedContentId={deletedContentId}
+          />
         ) : (
         <section className="community-members">
           <GlassCard className="community-members-tools">
@@ -595,14 +626,14 @@ export default function CommunityDetail() {
 
       <ConfirmDialog
         open={!!confirmDeleteItem}
-        title={`Delete this ${confirmDeleteItem?.type === "video" ? "video" : "post"}?`}
+        title={`Delete this ${confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : "post"}?`}
         confirmLabel="Yes, delete"
         busyLabel="Deleting…"
         busy={deletingContent}
         onCancel={() => !deletingContent && setConfirmDeleteItem(null)}
         onConfirm={confirmRemoveContent}
       >
-        <p>Are you sure you want to delete this {confirmDeleteItem?.type === "video" ? "video" : "post"}? This cannot be undone.</p>
+        <p>Are you sure you want to delete this {confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : "post"}? This cannot be undone.</p>
       </ConfirmDialog>
     </div>
   );
