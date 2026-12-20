@@ -2,7 +2,8 @@ import { prisma } from "../db/index.js";
 import { ApiError } from "../utils/ApiError.js";
 import { assertUuid, date, paging, str } from "../utils/validate.js";
 import { getContentAccessService } from "./access.service.js";
-import { authorSelect, cloudUrl } from "./content.service.js";
+import { authorSelect } from "./content.service.js";
+import { cloudUrl } from "./cloudinary.service.js";
 import {
   createNotificationService,
   notifyCommunityMembersService,
@@ -72,8 +73,8 @@ export const submitAssignmentService = async (user, assignmentId, body) => {
 };
 
 export const listSubmissionsService = async (user, assignmentId, query) => {
-  const { isTeacherHere } = await getContentAccessService(user, assignmentId, { type: "assignment" });
-  if (!isTeacherHere) throw new ApiError(403, "Only teachers of this community can view submissions");
+  const { isTeacher } = await getContentAccessService(user, assignmentId, { type: "assignment" });
+  if (!isTeacher) throw new ApiError(403, "Only teachers can view submissions");
   const { page, limit, skip } = paging(query);
   const where = { assignmentId };
   const [items, total] = await Promise.all([
@@ -97,8 +98,8 @@ export const gradeSubmissionService = async (user, submissionId, body) => {
   });
   if (!submission) throw new ApiError(404, "Submission not found");
 
-  const { content, isTeacherHere } = await getContentAccessService(user, submission.assignmentId, { type: "assignment" });
-  if (!isTeacherHere) throw new ApiError(403, "Only teachers of this community can grade");
+  const { content, isTeacher } = await getContentAccessService(user, submission.assignmentId, { type: "assignment" });
+  if (!isTeacher) throw new ApiError(403, "Only teachers can grade");
 
   const grade = str(body.grade, "grade", { max: 50 });
   const feedback = str(body.feedback, "feedback", { max: 2000, optional: true }) ?? "";
