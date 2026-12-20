@@ -3,18 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Bell,
   CalendarClock,
-  CheckSquare,
   ClipboardList,
-  Eraser,
   ExternalLink,
   FileText,
-  Heading2,
   Link2,
-  List,
-  ListChecks,
-  ListOrdered,
   Paperclip,
-  Sparkles,
   Upload,
   Users,
   X,
@@ -32,6 +25,8 @@ import Blobs from "../components/ui/Blobs";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
+import RichEditor from "../components/ui/RichEditor";
+import DateTimePicker from "../components/ui/DateTimePicker";
 
 const MAX_TITLE = 200;
 const MAX_DESC = 5000;
@@ -90,7 +85,6 @@ export default function CreateAssignment() {
   const toast = useToast();
 
   const fileInputRef = useRef(null);
-  const descRef = useRef(null);
 
   const [targetCommunityId, setTargetCommunityId] = useState(id || "");
   const [communities, setCommunities] = useState([]);
@@ -153,12 +147,8 @@ export default function CreateAssignment() {
     const base = description.trim();
     if (!links.length) return base;
     const linksBlock =
-      "Reference links:\n" +
-      links
-        .map((item) =>
-          item.label ? `• ${item.label}: ${item.url}` : `• ${item.url}`,
-        )
-        .join("\n");
+      "## Reference links\n" +
+      links.map((item) => `- [${(item.label || item.url).replace(/[[\]]/g, "")}](${item.url})`).join("\n");
     return base ? `${base}\n\n${linksBlock}` : linksBlock;
   }, [description, links]);
 
@@ -171,55 +161,6 @@ export default function CreateAssignment() {
       return;
     }
     navigate(returnPath);
-  };
-
-  const applySnippet = (type) => {
-    const textarea = descRef.current;
-    const start = textarea ? textarea.selectionStart : description.length;
-    const end = textarea ? textarea.selectionEnd : description.length;
-    const selected = description.slice(start, end);
-    const before = description.slice(0, start);
-    const after = description.slice(end);
-    const leadingBreak = before && !before.endsWith("\n") ? "\n" : "";
-
-    let inserted = "";
-    if (type === "heading") {
-      inserted = `${leadingBreak}▸ ${selected || "Section title"}:\n`;
-    } else if (type === "bullet") {
-      inserted = selected
-        ? selected
-            .split("\n")
-            .map((line) => (line.trim() ? `• ${line.replace(/^•\s*/, "")}` : line))
-            .join("\n")
-        : `${leadingBreak}• `;
-    } else if (type === "numbered") {
-      inserted = selected
-        ? selected
-            .split("\n")
-            .map((line, idx) => `${idx + 1}. ${line.replace(/^\d+\.\s*/, "")}`)
-            .join("\n")
-        : `${leadingBreak}1. `;
-    } else if (type === "checklist") {
-      inserted = selected
-        ? selected
-            .split("\n")
-            .map((line) => `[ ] ${line.replace(/^\[[ x]\]\s*/i, "")}`)
-            .join("\n")
-        : `${leadingBreak}[ ] `;
-    } else if (type === "template") {
-      const starter =
-        "▸ Objective:\nDescribe what students should learn or build.\n\n▸ Instructions:\n1. \n2. \n\n▸ Submission checklist:\n[ ] Attach your PDF or solution file before the deadline";
-      inserted = before.trim() ? `\n\n${starter}` : starter;
-    }
-
-    const next = `${before}${inserted}${after}`.slice(0, MAX_DESC);
-    setDescription(next);
-    requestAnimationFrame(() => {
-      if (!descRef.current) return;
-      const cursor = Math.min(before.length + inserted.length, next.length);
-      descRef.current.focus();
-      descRef.current.setSelectionRange(cursor, cursor);
-    });
   };
 
   const handlePickFile = (picked) => {
@@ -397,72 +338,13 @@ export default function CreateAssignment() {
               </div>
 
               <div className="assign-desc-box">
-                <label className="assign-desc-label" htmlFor="assign-desc-input">
-                  Instructions (optional)
-                </label>
-                <textarea
-                  ref={descRef}
-                  id="assign-desc-input"
-                  rows={8}
+                <span className="assign-desc-label">Instructions (optional)</span>
+                <RichEditor
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   maxLength={MAX_DESC}
-                  placeholder="Write clear instructions, grading criteria, or step-by-step expectations for your students…"
+                  disabled={submitting}
                 />
-
-                <div className="assign-editor-toolbar" role="toolbar" aria-label="Instruction formatting helpers">
-                  <div className="assign-toolbar-btns">
-                    <button
-                      type="button"
-                      onClick={() => applySnippet("heading")}
-                      title="Insert section heading"
-                    >
-                      <Heading2 size={16} />
-                      <span>Section</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applySnippet("bullet")}
-                      title="Bullet list"
-                    >
-                      <List size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applySnippet("numbered")}
-                      title="Numbered list"
-                    >
-                      <ListOrdered size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applySnippet("checklist")}
-                      title="Checklist item"
-                    >
-                      <CheckSquare size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applySnippet("template")}
-                      title="Insert structured template"
-                    >
-                      <Sparkles size={15} />
-                      <span>Starter</span>
-                    </button>
-                    {description && (
-                      <button
-                        type="button"
-                        onClick={() => setDescription("")}
-                        title="Clear instructions"
-                      >
-                        <Eraser size={15} />
-                      </button>
-                    )}
-                  </div>
-                  <small className={composedDescription.length > MAX_DESC ? "over" : ""}>
-                    {composedDescription.length}/{MAX_DESC}
-                  </small>
-                </div>
               </div>
             </section>
 
@@ -524,17 +406,6 @@ export default function CreateAssignment() {
                   <span>Link</span>
                 </button>
 
-                <button
-                  type="button"
-                  className="assign-circle-action"
-                  onClick={() => applySnippet("checklist")}
-                  disabled={submitting}
-                >
-                  <span className="assign-circle-icon checklist">
-                    <ListChecks size={20} />
-                  </span>
-                  <span>Checklist</span>
-                </button>
               </div>
 
               {showLinkBox && (
@@ -694,17 +565,15 @@ export default function CreateAssignment() {
                   ))}
                 </div>
 
-                <input
+                <DateTimePicker
                   id="assign-due-input"
-                  type="datetime-local"
-                  className="assign-due-input"
-                  min={toLocalDateTimeValue(new Date())}
                   value={dueDate}
-                  onChange={(e) => {
+                  min={new Date()}
+                  disabled={submitting}
+                  onChange={(v) => {
                     setDuePreset("custom");
-                    setDueDate(e.target.value);
+                    setDueDate(v);
                   }}
-                  required
                 />
                 <small className={`assign-due-hint ${dueValid ? "ok" : "warn"}`}>
                   <CalendarClock size={14} aria-hidden="true" />

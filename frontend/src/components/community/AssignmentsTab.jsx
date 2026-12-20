@@ -30,6 +30,7 @@ import GlassCard from "../ui/GlassCard";
 import { Field } from "../ui/Field";
 import Button from "../ui/Button";
 import Alert from "../ui/Alert";
+import RichText from "../ui/RichText";
 
 const PAGE_SIZE = 20;
 const SUBMISSION_PAGE_SIZE = 10;
@@ -68,6 +69,7 @@ export function AssignmentCard({
   const [showSubmissions, setShowSubmissions] = useState(false);
   const [subsPage, setSubsPage] = useState(1);
   const [subsState, setSubsState] = useState({ page: 0, data: null, error: "" });
+  const [showAll, setShowAll] = useState(false);
   const [gradingId, setGradingId] = useState("");
   const [gradeInputs, setGradeInputs] = useState({});
   const [savingGrade, setSavingGrade] = useState(false);
@@ -77,6 +79,8 @@ export function AssignmentCard({
   const isPastDue = item.dueDate ? new Date() > new Date(item.dueDate) : false;
   const isStudent = currentUser?.role === "student";
   const mySubmission = item.mySubmission ?? null;
+  // long instructions are collapsed in lists; the detail page shows everything
+  const isLong = showDetailsLink && (item.description?.length ?? 0) > 360;
 
   useEffect(() => {
     if (!showSubmissions || !isTeacher) return undefined;
@@ -184,7 +188,16 @@ export function AssignmentCard({
           </span>
         </div>
 
-        {item.description && <p>{item.description}</p>}
+        {item.description && (
+          <>
+            <RichText className={isLong && !showAll ? "rich-clamp" : ""}>{item.description}</RichText>
+            {isLong && (
+              <button type="button" className="rich-more" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? "Show less" : "Show more"}
+              </button>
+            )}
+          </>
+        )}
 
         {item.fileUrl && (
           <a
