@@ -8,7 +8,7 @@ import {
   getTokenExpiry,
   hashRefreshToken,
   verifyRefreshToken,
-   revokeRefreshToken,
+  revokeRefreshToken,
   rotateRefreshToken,
   storeRefreshToken,
 } from "./token.service.js";
