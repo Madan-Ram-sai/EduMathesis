@@ -2,6 +2,7 @@ import { prisma } from "../db/index.js";
 import { str } from "../utils/validate.js";
 import { cloudUrl } from "./cloudinary.service.js";
 import { notifyCommunityMembersService } from "./notifications.services.js";
+import { getLessonForResource } from "./lesson.service.js";
 
 export const createVideoService = async (user, community, body) => {
   const title = str(body.title, "title", { min: 2, max: 200 });
@@ -12,8 +13,14 @@ export const createVideoService = async (user, community, body) => {
     : "";
 
   return prisma.$transaction(async (tx) => {
+    const lesson = await getLessonForResource(tx, body.lessonId, community.id);
     const content = await tx.content.create({
-      data: { communityId: community.id, createdBy: user.id, contentType: "video" },
+      data: {
+        communityId: community.id,
+        createdBy: user.id,
+        contentType: "video",
+        ...lesson,
+      },
     });
     const video = await tx.video.create({
       data: { id: content.id, title, description, videoUrl, thumbnailUrl },
