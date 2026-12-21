@@ -194,10 +194,10 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 
 @media (max-width: 560px) {
   .lesson-video-row {
-    grid-template-columns: 112px minmax(0, 1fr);
     gap: 12px;
     min-height: 96px;
   }
+  .lesson-video-main { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
   .lesson-video-thumb { width: 112px; }
   .lesson-video-copy b { font-size: 0.96rem; }
   .lesson-video-copy small { font-size: 0.78rem; }
@@ -640,9 +640,9 @@ html[data-theme="dark"] .community-context-menu {
 }
 .lesson-video-row {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-height: 112px;
   padding: 12px;
   border: 1px solid var(--field-edge);
@@ -656,6 +656,15 @@ html[data-theme="dark"] .community-context-menu {
   transform: translateY(-2px);
   border-color: var(--sky);
   box-shadow: 0 16px 32px -24px var(--glass-shadow);
+}
+.lesson-video-main {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
 }
 .lesson-video-thumb {
   position: relative;
@@ -714,6 +723,18 @@ html[data-theme="dark"] .community-context-menu {
   font-weight: 800;
 }
 .lesson-video-open svg { transform: rotate(180deg); }
+.lesson-video-delete {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--field-edge);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--bad);
+  cursor: pointer;
+}
+.lesson-video-delete:hover { background: color-mix(in srgb, var(--bad) 12%, var(--field)); }
 .lesson-resource-empty { padding: 24px 16px; }
 .lesson-resource-skel { height: 150px; }
 .lesson-card-grid {

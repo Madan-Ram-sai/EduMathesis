@@ -11,6 +11,8 @@ export const getVideoUploadSignature = (communityId) =>
   http.post(`/communities/${communityId}/videos/signature`).then(data);
 export const createCommunityVideo = (communityId, body) =>
   http.post(`/communities/${communityId}/videos`, body).then(data);
+export const deleteCommunityVideo = (communityId, videoId) =>
+  http.delete(`/communities/${communityId}/videos/${videoId}`).then(data);
 export const getNoteUploadSignature = (communityId) =>
   http.post(`/communities/${communityId}/notes/signature`).then(data);
 export const createCommunityNote = (communityId, body) =>

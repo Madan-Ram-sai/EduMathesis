@@ -6,7 +6,7 @@ import {
   getContentService,
   listFeedService,
 } from "../services/content.service.js";
-import { createVideoService } from "../services/video.service.js";
+import { createVideoService, deleteVideoService } from "../services/video.service.js";
 import { createNoteService } from "../services/note.service.js";
 import { createLessonService, listLessonsService } from "../services/lesson.service.js";
 import { createPostService } from "../services/post.service.js";
@@ -43,6 +43,15 @@ export const createVideo = asyncHandler(async (req, res) => {
   return res
     .status(201)
     .json(new ApiResponse(201, video, "Video published"));
+});
+
+export const deleteVideo = asyncHandler(async (req, res) => {
+  const result = await deleteVideoService(
+    req.user,
+    req.community.id,
+    req.params.videoId
+  );
+  return res.status(200).json(new ApiResponse(200, result, "Video deleted"));
 });
 
 export const createNote = asyncHandler(async (req, res) => {

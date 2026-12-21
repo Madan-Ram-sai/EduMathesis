@@ -6,6 +6,7 @@ import {
   createNote,
   createLesson,
   createVideo,
+  deleteVideo,
   deleteContent,
   getContent,
   getUploadSignature,
@@ -26,6 +27,11 @@ router.post(
   getUploadSignature("video")
 );
 router.post("/communities/:communityId/videos", requireCommunityMember, createVideo);
+router.delete(
+  "/communities/:communityId/videos/:videoId",
+  requireCommunityMember,
+  deleteVideo
+);
 router.post(
   "/communities/:communityId/notes/signature",
   requireCommunityMember,

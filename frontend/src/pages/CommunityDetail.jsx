@@ -9,7 +9,7 @@ import {
   getCommunityMembers,
   listCommunities,
 } from "../api/communities";
-import { deleteContent, listCommunityFeed } from "../api/content";
+import { deleteCommunityVideo, deleteContent, listCommunityFeed } from "../api/content";
 import {
   listMutedContent,
   markAllNotificationsRead,
@@ -230,13 +230,17 @@ export default function CommunityDetail() {
     const item = confirmDeleteItem;
     setDeletingContent(true);
     try {
-      await deleteContent(item.id);
+      if (item.type === "video") {
+        await deleteCommunityVideo(id, item.id);
+      } else {
+        await deleteContent(item.id);
+      }
       setFeedState((current) => current.key === feedKey
         ? { ...current, items: (current.items || []).filter((content) => content.id !== item.id) }
         : current);
       setDeletedContentId(item.id);
       setConfirmDeleteItem(null);
-      toast.ok("Content deleted");
+      toast.ok(item.type === "video" ? "Video deleted" : "Content deleted");
     } catch (e) {
       setConfirmDeleteItem(null);
       setFeedState((current) => current.key === feedKey ? { ...current, error: msg(e) } : current);
@@ -484,6 +488,7 @@ export default function CommunityDetail() {
             onCreate={() => setActiveTab("create")}
             lessonId={searchParams.get("lesson")}
             resourceType={searchParams.get("resource")}
+            deletedContentId={deletedContentId}
           />
         ) : activeTab === "assignments" ? (
           <AssignmentsTab

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Clapperboard, FileText, Play, Plus } from "lucide-react";
+import { ArrowLeft, BookOpen, Clapperboard, FileText, Play, Plus, Trash2 } from "lucide-react";
 import { listCommunityLessons } from "../../api/content";
 import { msg } from "../../api/http";
 import Alert from "../ui/Alert";
@@ -9,27 +9,41 @@ import Button from "../ui/Button";
 import GlassCard from "../ui/GlassCard";
 import ContentCard from "./ContentCard";
 
-function LessonVideoRow({ item }) {
+function LessonVideoRow({ item, currentUser, onDelete }) {
   const description = item.description?.trim();
+  const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
   return (
-    <Link className="lesson-video-row" to={`/content/${item.id}`}>
-      <span className="lesson-video-thumb">
-        <video
-          src={item.videoUrl}
-          poster={item.thumbnailUrl || undefined}
-          muted
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-        />
-        <span className="lesson-video-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>
-      </span>
-      <span className="lesson-video-copy">
-        <b>{item.title}</b>
-        {description ? <small>{description}</small> : <small>Open this lesson video</small>}
-        <span className="lesson-video-open">Watch video <ArrowLeft size={14} /></span>
-      </span>
-    </Link>
+    <div className="lesson-video-row">
+      <Link className="lesson-video-main" to={`/content/${item.id}`}>
+        <span className="lesson-video-thumb">
+          <video
+            src={item.videoUrl}
+            poster={item.thumbnailUrl || undefined}
+            muted
+            playsInline
+            preload="metadata"
+            aria-hidden="true"
+          />
+          <span className="lesson-video-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>
+        </span>
+        <span className="lesson-video-copy">
+          <b>{item.title}</b>
+          {description ? <small>{description}</small> : <small>Open this lesson video</small>}
+          <span className="lesson-video-open">Watch video <ArrowLeft size={14} /></span>
+        </span>
+      </Link>
+      {canDelete && onDelete && (
+        <button
+          type="button"
+          className="lesson-video-delete"
+          onClick={() => onDelete(item)}
+          aria-label={`Delete ${item.title}`}
+          title="Delete video"
+        >
+          <Trash2 size={16} />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -45,6 +59,7 @@ export default function LessonsTab({
   onCreate,
   lessonId,
   resourceType,
+  deletedContentId,
 }) {
   const navigate = useNavigate();
   const [state, setState] = useState({ key: "", lessons: null, error: "" });
@@ -63,7 +78,11 @@ export default function LessonsTab({
   const current = state.key === key ? state : null;
   const lessons = current?.lessons ?? null;
   const error = current?.error || "";
-  const selected = lessons?.find((lesson) => lesson.id === lessonId) ?? null;
+  const visibleLessons = lessons?.map((lesson) => ({
+    ...lesson,
+    resources: lesson.resources.filter((item) => item.id !== deletedContentId),
+  })) ?? null;
+  const selected = visibleLessons?.find((lesson) => lesson.id === lessonId) ?? null;
   const activeResourceType = resourceType === "note" ? "note" : "video";
   const openLesson = (id) => navigate(`/communities/${communityId}?tab=lessons&lesson=${id}`);
   const openResourceType = (type) =>
@@ -84,7 +103,12 @@ export default function LessonsTab({
       <div className="content-list lesson-resource-list">
         {items.map((item) =>
           item.type === "video" ? (
-            <LessonVideoRow key={item.id} item={item} />
+            <LessonVideoRow
+              key={item.id}
+              item={item}
+              currentUser={currentUser}
+              onDelete={onDelete}
+            />
           ) : (
             <ContentCard
               key={item.id}
@@ -144,11 +168,11 @@ export default function LessonsTab({
 
       {error && <Alert>{error}</Alert>}
 
-      {lessons === null ? (
+      {visibleLessons === null ? (
         <div className="skel lesson-resource-skel" />
-      ) : lessons.length ? (
+      ) : visibleLessons.length ? (
         <div className="lesson-card-grid">
-          {lessons.map((lesson) => (
+          {visibleLessons.map((lesson) => (
             <button key={lesson.id} type="button" className="lesson-card" onClick={() => openLesson(lesson.id)}>
               <span className="lesson-number">{lesson.position}</span>
               <span className="lesson-card-copy">

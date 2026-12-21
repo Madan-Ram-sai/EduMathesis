@@ -1,8 +1,11 @@
 import { prisma } from "../db/index.js";
-import { str } from "../utils/validate.js";
+import { ApiError } from "../utils/ApiError.js";
+import { assertUuid, str } from "../utils/validate.js";
 import { cloudUrl } from "./cloudinary.service.js";
 import { notifyCommunityMembersService } from "./notifications.services.js";
 import { getLessonForResource } from "./lesson.service.js";
+import { getContentAccessService } from "./access.service.js";
+import { deleteContentService } from "./content.service.js";
 
 export const createVideoService = async (user, community, body) => {
   const title = str(body.title, "title", { min: 2, max: 200 });
@@ -40,4 +43,13 @@ export const createVideoService = async (user, community, body) => {
 
     return { ...content, ...video, type: "video" };
   });
+};
+
+export const deleteVideoService = async (user, communityId, videoId) => {
+  const id = assertUuid(videoId, "videoId");
+  const { content } = await getContentAccessService(user, id, { type: "video" });
+  if (content.communityId !== communityId) {
+    throw new ApiError(404, "Video not found");
+  }
+  return deleteContentService(user, id);
 };
