@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, BellOff, CalendarDays, ExternalLink, FileText, Trash2 } from "lucide-react";
+import { Bell, BellOff, CalendarDays, ExternalLink, FileText, Trash2, Video } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
 import RichText from "../ui/RichText";
@@ -15,8 +15,62 @@ export default function ContentCard({
   busyMute = false,
   onToggleMute,
   onUpdated,
+  notificationOnly = false,
 }) {
   const navigate = useNavigate();
+
+  if (notificationOnly && ["video", "note", "assignment"].includes(item.type)) {
+    const isAssignment = item.type === "assignment";
+    const isVideo = item.type === "video";
+    const title = isAssignment ? item.title : item.title;
+    const description = item.description?.trim();
+    const target = isAssignment
+      ? `/communities/${item.communityId}?tab=assignments&assignment=${item.id}`
+      : `/communities/${item.communityId}?tab=lessons${item.lessonId ? `&lesson=${item.lessonId}&resource=${isVideo ? "video" : "note"}` : ""}`;
+    const Icon = isAssignment ? FileText : isVideo ? Video : FileText;
+    const label = isAssignment ? "New assignment uploaded" : isVideo ? "New video uploaded" : "New PDF note uploaded";
+
+    return (
+      <GlassCard
+        as="article"
+        className={`content-card content-notification ${showDetailsLink ? "clickable" : ""}`}
+        onClick={() => showDetailsLink && navigate(target)}
+      >
+        <div className="content-card-header">
+          <Avatar user={item.author} size={42} />
+          <div className="content-author">
+            <b>{item.author?.name || "Community member"}</b>
+            <small><CalendarDays size={13} /> {fmtDate(item.createdAt)} · {item.author?.role || "member"}</small>
+          </div>
+          <span className={`content-label ${isAssignment ? "assignment" : isVideo ? "video" : "note"}`}>{label}</span>
+        </div>
+        <div className="content-notification-body">
+          <span className="content-notification-icon"><Icon size={22} /></span>
+          <div>
+            <b>{title}</b>
+            {description && <p>{description.length > 120 ? `${description.slice(0, 117)}…` : description}</p>}
+          </div>
+        </div>
+        <div className="content-card-actions">
+          <Link className="soft" to={target} onClick={(event) => event.stopPropagation()}>
+            Open {isAssignment ? "assignment" : "lesson"}
+          </Link>
+          {onToggleMute && (
+            <button
+              type="button"
+              className={`mute-btn ${isMuted ? "muted" : ""}`}
+              onClick={(event) => { event.stopPropagation(); onToggleMute(item); }}
+              disabled={busyMute}
+              aria-pressed={isMuted}
+            >
+              {isMuted ? <BellOff size={15} /> : <Bell size={15} />}
+              {busyMute ? "Saving…" : isMuted ? "Muted" : "Mute"}
+            </button>
+          )}
+        </div>
+      </GlassCard>
+    );
+  }
 
   if (item.type === "assignment") {
     const isTeacher = currentUser?.role === "admin" || currentUser?.role === "teacher";

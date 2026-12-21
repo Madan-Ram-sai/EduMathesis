@@ -1,11 +1,37 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BookOpen, Clapperboard, FileText, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { ArrowLeft, BookOpen, Clapperboard, FileText, Play, Plus } from "lucide-react";
 import { listCommunityLessons } from "../../api/content";
 import { msg } from "../../api/http";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import GlassCard from "../ui/GlassCard";
 import ContentCard from "./ContentCard";
+
+function LessonVideoRow({ item }) {
+  const description = item.description?.trim();
+  return (
+    <Link className="lesson-video-row" to={`/content/${item.id}`}>
+      <span className="lesson-video-thumb">
+        <video
+          src={item.videoUrl}
+          poster={item.thumbnailUrl || undefined}
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+        />
+        <span className="lesson-video-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>
+      </span>
+      <span className="lesson-video-copy">
+        <b>{item.title}</b>
+        {description ? <small>{description}</small> : <small>Open this lesson video</small>}
+        <span className="lesson-video-open">Watch video <ArrowLeft size={14} /></span>
+      </span>
+    </Link>
+  );
+}
 
 export default function LessonsTab({
   communityId,
@@ -17,10 +43,11 @@ export default function LessonsTab({
   onToggleMute,
   onDelete,
   onCreate,
+  lessonId,
+  resourceType,
 }) {
+  const navigate = useNavigate();
   const [state, setState] = useState({ key: "", lessons: null, error: "" });
-  const [selectedId, setSelectedId] = useState("");
-  const [resourceType, setResourceType] = useState("video");
   const key = JSON.stringify([communityId, refreshKey]);
 
   useEffect(() => {
@@ -36,7 +63,11 @@ export default function LessonsTab({
   const current = state.key === key ? state : null;
   const lessons = current?.lessons ?? null;
   const error = current?.error || "";
-  const selected = lessons?.find((lesson) => lesson.id === selectedId) ?? null;
+  const selected = lessons?.find((lesson) => lesson.id === lessonId) ?? null;
+  const activeResourceType = resourceType === "note" ? "note" : "video";
+  const openLesson = (id) => navigate(`/communities/${communityId}?tab=lessons&lesson=${id}`);
+  const openResourceType = (type) =>
+    navigate(`/communities/${communityId}?tab=lessons&lesson=${lessonId}&resource=${type}`);
 
   const renderItems = (items, emptyIcon, emptyTitle, emptyText) => {
     if (items === null) return <div className="skel lesson-resource-skel" />;
@@ -51,26 +82,30 @@ export default function LessonsTab({
     }
     return (
       <div className="content-list lesson-resource-list">
-        {items.map((item) => (
-          <ContentCard
-            key={item.id}
-            item={item}
-            currentUser={currentUser}
-            onDelete={onDelete}
-            isMuted={mutedContentIds.has(item.id)}
-            busyMute={mutingContentId === item.id}
-            onToggleMute={onToggleMute}
-          />
-        ))}
+        {items.map((item) =>
+          item.type === "video" ? (
+            <LessonVideoRow key={item.id} item={item} />
+          ) : (
+            <ContentCard
+              key={item.id}
+              item={item}
+              currentUser={currentUser}
+              onDelete={onDelete}
+              isMuted={mutedContentIds.has(item.id)}
+              busyMute={mutingContentId === item.id}
+              onToggleMute={onToggleMute}
+            />
+          ),
+        )}
       </div>
     );
   };
 
   if (selected) {
-    const resources = selected.resources.filter((item) => item.type === resourceType);
+    const resources = selected.resources.filter((item) => item.type === activeResourceType);
     return (
       <section className="community-lessons lesson-detail">
-        <button type="button" className="lesson-back" onClick={() => setSelectedId("")}>
+        <button type="button" className="lesson-back" onClick={() => navigate(`/communities/${communityId}?tab=lessons`)}>
           <ArrowLeft size={16} /> All lessons
         </button>
         <div className="lesson-detail-head">
@@ -80,13 +115,13 @@ export default function LessonsTab({
           </div>
         </div>
         <div className="lesson-resource-tabs" role="tablist" aria-label="Lesson resources">
-          <button type="button" role="tab" aria-selected={resourceType === "video"} className={resourceType === "video" ? "on" : ""} onClick={() => setResourceType("video")}><Clapperboard size={16} /> Videos</button>
-          <button type="button" role="tab" aria-selected={resourceType === "note"} className={resourceType === "note" ? "on" : ""} onClick={() => setResourceType("note")}><FileText size={16} /> PDF notes</button>
+          <button type="button" role="tab" aria-selected={activeResourceType === "video"} className={activeResourceType === "video" ? "on" : ""} onClick={() => openResourceType("video")}><Clapperboard size={16} /> Videos</button>
+          <button type="button" role="tab" aria-selected={activeResourceType === "note"} className={activeResourceType === "note" ? "on" : ""} onClick={() => openResourceType("note")}><FileText size={16} /> PDF notes</button>
         </div>
         {renderItems(
           resources,
-          resourceType === "video" ? <Clapperboard size={34} /> : <FileText size={34} />,
-          `No ${resourceType === "video" ? "videos" : "PDF notes"} yet`,
+          activeResourceType === "video" ? <Clapperboard size={34} /> : <FileText size={34} />,
+          `No ${activeResourceType === "video" ? "videos" : "PDF notes"} yet`,
           isTeacher ? "Add a resource from Create." : "Your teacher has not added this resource yet.",
         )}
       </section>
@@ -114,7 +149,7 @@ export default function LessonsTab({
       ) : lessons.length ? (
         <div className="lesson-card-grid">
           {lessons.map((lesson) => (
-            <button key={lesson.id} type="button" className="lesson-card" onClick={() => setSelectedId(lesson.id)}>
+            <button key={lesson.id} type="button" className="lesson-card" onClick={() => openLesson(lesson.id)}>
               <span className="lesson-number">{lesson.position}</span>
               <span className="lesson-card-copy">
                 <b>{lesson.title}</b>

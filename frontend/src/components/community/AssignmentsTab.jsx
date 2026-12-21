@@ -59,6 +59,7 @@ export function AssignmentCard({
   onDelete,
   onUpdated,
   showDetailsLink = true,
+  highlighted = false,
 }) {
   const toast = useToast();
   const fileRef = useRef(null);
@@ -73,6 +74,7 @@ export function AssignmentCard({
   const [gradingId, setGradingId] = useState("");
   const [gradeInputs, setGradeInputs] = useState({});
   const [savingGrade, setSavingGrade] = useState(false);
+  const cardRef = useRef(null);
 
   const canDelete =
     currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
@@ -92,6 +94,15 @@ export function AssignmentCard({
       active = false;
     };
   }, [item.id, isTeacher, showSubmissions, subsPage]);
+
+  useEffect(() => {
+    if (!highlighted || !cardRef.current) return undefined;
+    const frame = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      cardRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlighted]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -166,7 +177,13 @@ export function AssignmentCard({
   const subsData = subsState.page === subsPage ? subsState.data : null;
 
   return (
-    <GlassCard as="article" className="content-card content-assignment">
+    <GlassCard
+      as="article"
+      ref={cardRef}
+      id={`assignment-${item.id}`}
+      tabIndex={highlighted ? -1 : undefined}
+      className={`content-card content-assignment ${highlighted ? "content-highlighted" : ""}`}
+    >
       <div className="content-card-header">
         <Avatar user={item.author} size={42} />
         <div className="content-author">
@@ -467,6 +484,7 @@ export default function AssignmentsTab({
   onToggleMute,
   onDeleteAssignment,
   deletedContentId,
+  highlightId,
 }) {
   const navigate = useNavigate();
   const [loadingMoreKey, setLoadingMoreKey] = useState(null);
@@ -476,6 +494,7 @@ export default function AssignmentsTab({
     nextCursor: null,
     error: "",
   });
+  const highlightLoadingRef = useRef(false);
 
   const requestKey = communityId;
 
@@ -532,6 +551,41 @@ export default function AssignmentsTab({
       setLoadingMoreKey((cur) => (cur === requestKey ? null : cur));
     }
   };
+
+  useEffect(() => {
+    if (
+      !highlightId ||
+      !items ||
+      items.some((item) => item.id === highlightId) ||
+      !nextCursor ||
+      loading ||
+      highlightLoadingRef.current
+    ) {
+      return;
+    }
+    highlightLoadingRef.current = true;
+    setLoadingMoreKey(requestKey);
+    listCommunityAssignments(communityId, { cursor: nextCursor, limit: PAGE_SIZE })
+      .then((res) => {
+        setListState((cur) =>
+          cur.key === requestKey
+            ? {
+                ...cur,
+                items: [...(cur.items || []), ...res.items],
+                nextCursor: res.nextCursor,
+                error: "",
+              }
+            : cur,
+        );
+      })
+      .catch((e) => {
+        setListState((cur) => (cur.key === requestKey ? { ...cur, error: msg(e) } : cur));
+      })
+      .finally(() => {
+        highlightLoadingRef.current = false;
+        setLoadingMoreKey((cur) => (cur === requestKey ? null : cur));
+      });
+  }, [highlightId, items, nextCursor, loading, communityId, requestKey]);
 
   const updateItem = (updated) => {
     setListState((cur) =>
@@ -590,6 +644,7 @@ export default function AssignmentsTab({
                 onToggleMute={onToggleMute}
                 onDelete={onDeleteAssignment}
                 onUpdated={updateItem}
+                highlighted={highlightId === item.id}
               />
             ))}
           </div>

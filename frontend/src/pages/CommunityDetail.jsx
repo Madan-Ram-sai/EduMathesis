@@ -402,8 +402,6 @@ export default function CommunityDetail() {
               <select aria-label="Filter feed" className="community-select feed-filter" value={feedType} onChange={(e) => setFeedType(e.target.value)}>
                 <option value="">All content</option>
                 <option value="post">Posts</option>
-                <option value="video">Videos</option>
-                <option value="note">PDF notes</option>
                 <option value="assignment">Assignments</option>
               </select>
             </div>
@@ -429,6 +427,7 @@ export default function CommunityDetail() {
                       isMuted={mutedContentIds.has(item.id)}
                       busyMute={mutingContentId === item.id}
                       onToggleMute={toggleContentMute}
+                      notificationOnly
                     />
                   ))}
                 </div>
@@ -483,6 +482,8 @@ export default function CommunityDetail() {
             onToggleMute={toggleContentMute}
             onDelete={(contentItem) => setConfirmDeleteItem(contentItem)}
             onCreate={() => setActiveTab("create")}
+            lessonId={searchParams.get("lesson")}
+            resourceType={searchParams.get("resource")}
           />
         ) : activeTab === "assignments" ? (
           <AssignmentsTab
@@ -494,6 +495,7 @@ export default function CommunityDetail() {
             onToggleMute={toggleContentMute}
             onDeleteAssignment={(contentItem) => setConfirmDeleteItem(contentItem)}
             deletedContentId={deletedContentId}
+            highlightId={searchParams.get("assignment")}
           />
         ) : (
         <section className="community-members">

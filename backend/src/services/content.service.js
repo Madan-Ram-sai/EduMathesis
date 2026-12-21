@@ -40,6 +40,8 @@ export const shape = ({ creator, video, post, assignment, note, ...content }) =>
     id: content.id,
     type: content.contentType,
     communityId: content.communityId,
+    lessonId: content.lessonId,
+    position: content.position,
     createdAt: content.createdAt,
     author: creator,
     ...subtype,

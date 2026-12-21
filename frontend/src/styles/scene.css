@@ -52,13 +52,13 @@
 /* ---------- today note + community chip + notice ---------- */
 .below { display: grid; grid-template-columns: 190px 1fr; gap: 18px; align-items: center; padding: 6px 3px 0; }
 .below-right { display: grid; gap: 10px; justify-items: start; min-width: 0; }
-.note { position: relative; padding: 1.1rem 0.9rem 0.8rem; background: #fff1a8; color: #22304d; border: 2px solid #22304d; box-shadow: 4px 4px 0 #22304d; }
-.note::before { content: ""; position: absolute; top: -11px; left: 50%; width: 64px; height: 20px; transform: translateX(-50%) rotate(2deg); background: repeating-linear-gradient(45deg, var(--sky) 0 7px, #c6e2ff 7px 14px); opacity: 0.9; }
-.note h4 { margin: 0 0 0.4rem; font: 700 1.7rem/1 var(--f-hand); letter-spacing: 0; }
-.note ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
-.note li { display: flex; align-items: center; gap: 0.5rem; font: 700 1.3rem/1.2 var(--f-hand); }
-.note li span { position: relative; }
-.note li.done span::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; background: #22304d; transform-origin: left; animation: strike 0.3s; }
+.scene .note { position: relative; padding: 1.1rem 0.9rem 0.8rem; background: #fff1a8; color: #22304d; border: 2px solid #22304d; box-shadow: 4px 4px 0 #22304d; }
+.scene .note::before { content: ""; position: absolute; top: -11px; left: 50%; width: 64px; height: 20px; transform: translateX(-50%) rotate(2deg); background: repeating-linear-gradient(45deg, var(--sky) 0 7px, #c6e2ff 7px 14px); opacity: 0.9; }
+.scene .note h4 { margin: 0 0 0.4rem; font: 700 1.7rem/1 var(--f-hand); letter-spacing: 0; }
+.scene .note ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+.scene .note li { display: flex; align-items: center; gap: 0.5rem; font: 700 1.3rem/1.2 var(--f-hand); }
+.scene .note li span { position: relative; }
+.scene .note li.done span::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 2px; background: #22304d; transform-origin: left; animation: strike 0.3s; }
 @keyframes strike { from { transform: scaleX(0); } }
 
 .chip { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.9rem 0.45rem 0.7rem; border-radius: 999px; font-weight: 800; font-size: 0.88rem; white-space: nowrap; }
