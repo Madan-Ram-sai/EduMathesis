@@ -4,7 +4,7 @@ import { prisma } from "../db/index.js";
 import { cursorOrder, cursorWhere, pageOf } from "../utils/cursor.js";
 import { getContentAccessService } from "./access.service.js";
 
-const CONTENT_TYPES = ["video", "post", "assignment"];
+const CONTENT_TYPES = ["video", "post", "assignment", "note"];
 export const authorSelect = {
   id: true,
   name: true,
@@ -13,10 +13,11 @@ export const authorSelect = {
   role: true,
 };
 
-const details = (userId) => ({
+export const details = (userId) => ({
   creator: { select: authorSelect },
   video: true,
   post: true,
+  note: true,
   assignment: {
     include: {
       submissions: { where: { studentId: userId } },
@@ -25,8 +26,8 @@ const details = (userId) => ({
   },
 });
 
-const shape = ({ creator, video, post, assignment, ...content }) => {
-  let subtype = video ?? post;
+export const shape = ({ creator, video, post, assignment, note, ...content }) => {
+  let subtype = video ?? post ?? note;
   if (assignment) {
     const { submissions, _count, ...assignmentData } = assignment;
     subtype = {

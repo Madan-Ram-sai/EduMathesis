@@ -7,11 +7,13 @@ import {
   listFeedService,
 } from "../services/content.service.js";
 import { createVideoService } from "../services/video.service.js";
+import { createNoteService } from "../services/note.service.js";
+import { createLessonService, listLessonsService } from "../services/lesson.service.js";
 import { createPostService } from "../services/post.service.js";
 import { getCloudinarySignatureService } from "../services/cloudinary.service.js";
 
 const teachersOnly = (req) => {
-  if (!req.isTeacher) throw new ApiError(403, "Only teachers can upload videos");
+  if (!req.isTeacher) throw new ApiError(403, "Only teachers can upload lesson resources");
 };
 
 export const getUploadSignature = (kind) =>
@@ -41,6 +43,31 @@ export const createVideo = asyncHandler(async (req, res) => {
   return res
     .status(201)
     .json(new ApiResponse(201, video, "Video published"));
+});
+
+export const createNote = asyncHandler(async (req, res) => {
+  teachersOnly(req);
+
+  const note = await createNoteService(
+    req.user,
+    req.community,
+    req.body ?? {}
+  );
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, note, "Lesson note published"));
+});
+
+export const createLesson = asyncHandler(async (req, res) => {
+  teachersOnly(req);
+  const lesson = await createLessonService(req.user, req.community, req.body ?? {});
+  return res.status(201).json(new ApiResponse(201, lesson, "Lesson created"));
+});
+
+export const listLessons = asyncHandler(async (req, res) => {
+  const lessons = await listLessonsService(req.user, req.community.id);
+  return res.status(200).json(new ApiResponse(200, lessons, "OK"));
 });
 
 export const createPost = asyncHandler(async (req, res) => {

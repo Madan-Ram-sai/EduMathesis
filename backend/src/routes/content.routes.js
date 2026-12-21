@@ -3,11 +3,14 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { requireCommunityMember } from "../middlewares/role.middleware.js";
 import {
   createPost,
+  createNote,
+  createLesson,
   createVideo,
   deleteContent,
   getContent,
   getUploadSignature,
   listCommunityFeed,
+  listLessons,
 } from "../controllers/content.controller.js";
 import commentRoutes from "./comment.routes.js";
 import assignmentRoutes from "./assignment.routes.js";
@@ -23,7 +26,15 @@ router.post(
   getUploadSignature("video")
 );
 router.post("/communities/:communityId/videos", requireCommunityMember, createVideo);
+router.post(
+  "/communities/:communityId/notes/signature",
+  requireCommunityMember,
+  getUploadSignature("note")
+);
+router.post("/communities/:communityId/notes", requireCommunityMember, createNote);
 router.post("/communities/:communityId/posts", requireCommunityMember, createPost);
+router.get("/communities/:communityId/lessons", requireCommunityMember, listLessons);
+router.post("/communities/:communityId/lessons", requireCommunityMember, createLesson);
 router.get("/content/:id", getContent);
 router.delete("/content/:id", deleteContent);
 

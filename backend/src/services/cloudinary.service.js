@@ -4,6 +4,7 @@ import { str } from "../utils/validate.js";
 
 const UPLOADS = {
   video: { dir: "videos", resource: "video" },
+  note: { dir: "notes", resource: "auto" },
   assignment: { dir: "assignments", resource: "auto" },
   submission: { dir: "submissions", resource: "auto", perUser: true },
 };
