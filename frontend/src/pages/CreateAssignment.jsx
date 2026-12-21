@@ -28,6 +28,16 @@ import ConfirmDialog from "../components/ui/ConfirmDialog";
 import RichEditor from "../components/ui/RichEditor";
 import DateTimePicker from "../components/ui/DateTimePicker";
 
+const STARTER = `## Objective
+Describe what students should learn or build.
+
+## Instructions
+1. First step
+2. Second step
+
+## Submission checklist
+- [ ] Attach your PDF or solution file before the deadline`;
+
 const MAX_TITLE = 200;
 const MAX_DESC = 5000;
 
@@ -344,6 +354,7 @@ export default function CreateAssignment() {
                   onChange={setDescription}
                   maxLength={MAX_DESC}
                   disabled={submitting}
+                  starter={STARTER}
                 />
               </div>
             </section>

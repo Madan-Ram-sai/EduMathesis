@@ -24,16 +24,6 @@ import "../../styles/editor.css";
 // Enter inside a bullet or numbered list starts the next item (1 -> 2 -> 3...);
 // Enter on an empty item leaves the list. Typing "- " or "1. " also starts a list.
 
-const STARTER = `## Objective
-Describe what students should learn or build.
-
-## Instructions
-1. First step
-2. Second step
-
-## Submission checklist
-- [ ] Attach your PDF or solution file before the deadline`;
-
 function Btn({ active, disabled, title, onClick, children }) {
   return (
     <button
@@ -56,6 +46,8 @@ export default function RichEditor({
   onChange,
   maxLength = 5000,
   disabled = false,
+  starter = "",
+  minHeight = 200,
   placeholder = "Write instructions… use the buttons above, or type “- ” for bullets and “1. ” for numbers",
 }) {
   const editor = useEditor({
@@ -105,13 +97,13 @@ export default function RichEditor({
     editor?.setEditable(!disabled);
   }, [editor, disabled]);
 
-  if (!editor || !s) return <div className="rte skel" style={{ minHeight: 220 }} />;
+  if (!editor || !s) return <div className="rte skel" style={{ minHeight }} />;
 
   const run = (fn) => () => fn(editor.chain().focus()).run();
   const len = value?.length ?? 0;
 
   return (
-    <div className="rte">
+    <div className="rte" style={{ "--rte-min": `${minHeight}px` }}>
       <div className="rte-toolbar" role="toolbar" aria-label="Text formatting">
         <Btn active={s.para && !s.bullet && !s.ordered && !s.task} title="Normal text" onClick={run((c) => c.setParagraph())}>
           <Pilcrow size={16} />
@@ -147,15 +139,17 @@ export default function RichEditor({
           <Redo2 size={16} />
         </Btn>
         <span className="rte-grow" />
-        <button
-          type="button"
-          className="rte-chip"
-          title="Insert a ready-made structure"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => editor.chain().focus().insertContent(STARTER, { contentType: "markdown" }).run()}
-        >
-          <Sparkles size={14} /> Starter
-        </button>
+        {starter && (
+          <button
+            type="button"
+            className="rte-chip"
+            title="Insert a ready-made structure"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().insertContent(starter, { contentType: "markdown" }).run()}
+          >
+            <Sparkles size={14} /> Starter
+          </button>
+        )}
         {len > 0 && (
           <button
             type="button"

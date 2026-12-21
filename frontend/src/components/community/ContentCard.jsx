@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Bell, BellOff, CalendarDays, Trash2 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
+import RichText from "../ui/RichText";
 import { fmtDate } from "../../utils/validate";
 import { AssignmentCard } from "./AssignmentsTab";
 
@@ -72,7 +73,7 @@ export default function ContentCard({
         </div>
       ) : (
         <div className="content-body">
-          <p className="post-body">{item.body}</p>
+          <RichText className="post-body">{item.body}</RichText>
         </div>
       )}
 

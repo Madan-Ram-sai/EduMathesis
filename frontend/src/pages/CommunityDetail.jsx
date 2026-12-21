@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Bell, BellOff, ClipboardList, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Send, Users, Video } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, ClipboardList, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
@@ -9,14 +9,7 @@ import {
   getCommunityMembers,
   listCommunities,
 } from "../api/communities";
-import {
-  createCommunityPost,
-  createCommunityVideo,
-  deleteContent,
-  getVideoUploadSignature,
-  listCommunityFeed,
-  uploadVideoToCloudinary,
-} from "../api/content";
+import { deleteContent, listCommunityFeed } from "../api/content";
 import {
   listMutedContent,
   markAllNotificationsRead,
@@ -34,6 +27,7 @@ import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import ContentCard from "../components/community/ContentCard";
 import AssignmentsTab from "../components/community/AssignmentsTab";
+import CreateStudio from "../components/community/CreateStudio";
 import CommunityContextMenu from "../components/community/CommunityContextMenu";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
@@ -61,13 +55,8 @@ export default function CommunityDetail() {
   const setActiveTab = (tab) => {
     setSearchParams(tab === "feed" ? {} : { tab }, { replace: true });
   };
-  const [postType, setPostType] = useState("general");
-  const [postBody, setPostBody] = useState("");
-  const [video, setVideo] = useState({ title: "", description: "", file: null });
-  const videoInputRef = useRef(null);
   const clearedEntryForRef = useRef(null);
   const [working, setWorking] = useState("");
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [actionError, setActionError] = useState("");
   const [membersState, setMembersState] = useState({ key: "", data: null, error: "" });
   const [memberSearch, setMemberSearch] = useState("");
@@ -211,49 +200,9 @@ export default function CommunityDetail() {
   const isTeacher = user.role === "admin" || (user.role === "teacher" && !!community?.joinedAt);
   const canWrite = user.role === "admin" || !!community?.joinedAt;
 
-  const publishPost = async (event) => {
-    event.preventDefault();
-    setWorking("post");
-    setActionError("");
-    try {
-      await createCommunityPost(id, { type: postType, content: postBody.trim() });
-      setPostBody("");
-      setFeedVersion((version) => version + 1);
-      toast.ok("Post shared");
-    } catch (e) {
-      setActionError(msg(e));
-    } finally {
-      setWorking("");
-    }
-  };
-
-  const publishVideo = async (event) => {
-    event.preventDefault();
-    if (!video.file) {
-      setActionError("Choose a video to upload.");
-      return;
-    }
-    setWorking("video");
-    setUploadProgress(0);
-    setActionError("");
-    try {
-      const signature = await getVideoUploadSignature(id);
-      const uploaded = await uploadVideoToCloudinary(video.file, signature, setUploadProgress);
-      await createCommunityVideo(id, {
-        title: video.title.trim(),
-        description: video.description.trim(),
-        videoUrl: uploaded.secure_url,
-      });
-      setVideo({ title: "", description: "", file: null });
-      if (videoInputRef.current) videoInputRef.current.value = "";
-      setFeedVersion((version) => version + 1);
-      toast.ok("Video published");
-    } catch (e) {
-      setActionError(msg(e));
-    } finally {
-      setWorking("");
-      setUploadProgress(0);
-    }
+  const handlePublished = () => {
+    setFeedVersion((version) => version + 1);
+    setActiveTab("feed");
   };
 
   const loadMore = async () => {
@@ -519,39 +468,7 @@ export default function CommunityDetail() {
           </aside>
         </div>
       ) : activeTab === "create" && canWrite ? (
-        <section className="community-create">
-          <GlassCard className="community-composer">
-            <h2>Share with your community</h2>
-            <form className="form" onSubmit={publishPost}>
-              <label className="community-select-label" htmlFor="post-type">Post type</label>
-              <select id="post-type" className="community-select" value={postType} onChange={(e) => setPostType(e.target.value)}>
-                <option value="general">General</option>
-                <option value="doubt">Question / doubt</option>
-                {isTeacher && <option value="announcement">Announcement</option>}
-              </select>
-              <Field label="Your post" as="textarea" rows={4} maxLength={5000} value={postBody} onChange={(e) => setPostBody(e.target.value)} placeholder="Share an update or ask a question..." required />
-              <div className="community-form-footer">
-                <small>{postBody.length}/5000</small>
-                <Button className="sm" type="submit" loading={working === "post"} disabled={!!working || !postBody.trim()} icon={<Send size={16} />}>Post</Button>
-              </div>
-            </form>
-            {isTeacher && (
-              <form className="form video-form" onSubmit={publishVideo}>
-                <h3><Video size={18} /> Publish a lesson video</h3>
-                <Field label="Video title" value={video.title} onChange={(e) => setVideo((v) => ({ ...v, title: e.target.value }))} maxLength={200} required />
-                <Field label="Description" as="textarea" rows={2} value={video.description} onChange={(e) => setVideo((v) => ({ ...v, description: e.target.value }))} maxLength={2000} />
-                <label className="community-file">
-                  <span>{video.file?.name || "Choose a video file"}</span>
-                  <input ref={videoInputRef} type="file" accept="video/*" onChange={(e) => setVideo((v) => ({ ...v, file: e.target.files?.[0] || null }))} required />
-                </label>
-                <div className="community-form-footer">
-                  <small>{working === "video" ? `Uploading ${uploadProgress}%` : "Video uploads securely to Cloudinary."}</small>
-                  <Button className="sm" type="submit" loading={working === "video"} disabled={!!working || !video.title.trim() || !video.file} icon={<Video size={16} />}>Publish video</Button>
-                </div>
-              </form>
-            )}
-          </GlassCard>
-        </section>
+        <CreateStudio community={community} user={user} isTeacher={isTeacher} onPublished={handlePublished} />
         ) : activeTab === "assignments" ? (
           <AssignmentsTab
             communityId={id}
