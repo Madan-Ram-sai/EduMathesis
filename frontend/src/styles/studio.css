@@ -18,6 +18,18 @@
     var(--glass);
   transition: background 400ms ease;
 }
+.cs-field select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--field-edge);
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+.cs-field select:focus { outline: none; border-color: var(--cs); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cs) 28%, transparent); }
 .cs-hero::after {
   content: "";
   position: absolute;
@@ -230,6 +242,48 @@
 @keyframes cs-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
 
 .cs-player-wrap { display: grid; gap: 12px; }
+.cs-note-preview {
+  min-height: 330px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 9px;
+  padding: 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(260px 180px at 50% 0%, color-mix(in srgb, var(--cs) 32%, transparent), transparent 72%),
+    var(--field);
+  border: 1px solid var(--field-edge);
+  text-align: center;
+}
+.cs-note-preview-icon {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: linear-gradient(135deg, var(--cs), var(--a2, var(--cs)));
+  color: var(--btn-ink, #14203f);
+  box-shadow: 0 22px 34px -18px color-mix(in srgb, var(--cs) 95%, transparent);
+}
+.cs-note-preview > b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+}
+.cs-note-preview > small { color: var(--ink-2); font-weight: 700; }
+.cs-note-preview .cs-file { width: 100%; margin-top: 8px; text-align: left; }
+.cs-lesson-composer { max-width: 760px; margin: 0 auto; }
+.cs-lesson-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cs) 55%, var(--field));
+}
 .cs-player { position: relative; overflow: hidden; border-radius: 22px; background: #000; border: 1px solid var(--field-edge); box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.55); }
 .cs-player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .cs-uploading {

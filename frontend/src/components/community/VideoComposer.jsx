@@ -30,7 +30,7 @@ export function ProgressRing({ value, indeterminate }) {
   );
 }
 
-export default function VideoComposer({ community, onPublished }) {
+export default function VideoComposer({ community, lessons, lessonId, setLessonId, onPublished }) {
   const toast = useToast();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
@@ -114,7 +114,7 @@ export default function VideoComposer({ community, onPublished }) {
   };
 
   const step = !file ? 0 : !title.trim() ? 1 : 2;
-  const canPublish = !!file && !!title.trim() && !busy;
+  const canPublish = !!file && !!title.trim() && !!lessonId && !busy;
 
   const publish = async (e) => {
     e.preventDefault();
@@ -130,10 +130,11 @@ export default function VideoComposer({ community, onPublished }) {
         title: title.trim(),
         description: description.trim(),
         videoUrl: uploaded.secure_url,
+        lessonId,
       });
       toast.ok("Video published");
       celebrate();
-      onPublished();
+      onPublished("video");
     } catch (err) {
       setError(msg(err));
       setPhase("idle");
@@ -204,6 +205,14 @@ export default function VideoComposer({ community, onPublished }) {
         </div>
 
         <div className="glass cs-card cs-details">
+          <div className="cs-field">
+            <label htmlFor="cs-video-lesson">Lesson <span aria-hidden="true">*</span></label>
+            <select id="cs-video-lesson" value={lessonId} onChange={(event) => setLessonId(event.target.value)} disabled={busy || !lessons.length} required>
+              <option value="">Choose a lesson</option>
+              {lessons.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.position}. {lesson.title}</option>)}
+            </select>
+            {!lessons.length && <small>No lessons yet — create one in the New lesson tile.</small>}
+          </div>
           <div className="cs-field">
             <label htmlFor="cs-video-title">Title <span aria-hidden="true">*</span></label>
             <input id="cs-video-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Limits and continuity — lecture 3" disabled={busy} required />

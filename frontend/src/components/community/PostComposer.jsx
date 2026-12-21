@@ -31,7 +31,7 @@ export default function PostComposer({ community, user, mode, body, setBody, onP
       toast.ok(mode.key === "doubt" ? "Doubt posted" : mode.key === "announcement" ? "Announcement sent" : "Post shared");
       setBody("");
       celebrate();
-      onPublished();
+      onPublished(mode.key);
     } catch (e) {
       setError(msg(e));
     } finally {

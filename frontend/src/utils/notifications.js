@@ -80,6 +80,7 @@ export const NOTIFICATION_TYPE_DETAILS = {
   assignment_submitted: { label: "Assignment submitted", icon: FileText, tint: "lilac" },
   assignment_graded: { label: "Assignment graded", icon: CheckCheck, tint: "mint" },
   new_video: { label: "New video", icon: Video, tint: "mint" },
+  new_note: { label: "New lesson note", icon: FileText, tint: "coral" },
   new_post: { label: "New post", icon: FileText, tint: "sky" },
   doubt_reply: { label: "Comment reply", icon: MessageCircle, tint: "lilac" },
   comment: { label: "New comment", icon: MessageCircle, tint: "lilac" },
@@ -104,7 +105,7 @@ export function getNotificationDetails(type) {
 export function getNotificationDestination(notification) {
   if (!notification) return null;
   if (notification.refType === "teacher_request") return "/become-teacher";
-  if (["video", "post", "content"].includes(notification.refType)) {
+  if (["video", "post", "note", "content"].includes(notification.refType)) {
     return `/content/${notification.refId}`;
   }
   if (notification.communityId) return `/communities/${notification.communityId}`;
@@ -119,7 +120,7 @@ export function getNotificationDestination(notification) {
 
 export function getNotificationMuteTarget(notification) {
   if (!notification) return null;
-  if (["video", "post", "assignment", "content"].includes(notification.refType)) {
+  if (["video", "post", "note", "assignment", "content"].includes(notification.refType)) {
     return { kind: "content", id: notification.refId, label: notification.refType };
   }
   if (notification.communityId || notification.refType === "community") {

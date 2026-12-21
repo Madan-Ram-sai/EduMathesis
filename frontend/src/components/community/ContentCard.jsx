@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, BellOff, CalendarDays, Trash2 } from "lucide-react";
+import { Bell, BellOff, CalendarDays, ExternalLink, FileText, Trash2 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import GlassCard from "../ui/GlassCard";
 import RichText from "../ui/RichText";
@@ -57,8 +57,8 @@ export default function ContentCard({
           <b>{item.author?.name || "Community member"}</b>
           <small><CalendarDays size={13} /> {fmtDate(item.createdAt)} · {item.author?.role || "member"}</small>
         </div>
-        <span className={`content-label ${item.type === "video" ? "video" : item.postType}`}>
-          {item.type === "video" ? "Lesson video" : item.postType}
+        <span className={`content-label ${item.type === "video" ? "video" : item.type === "note" ? "note" : item.postType}`}>
+          {item.type === "video" ? "Lesson video" : item.type === "note" ? "Lesson note" : item.postType}
         </span>
       </div>
 
@@ -70,6 +70,16 @@ export default function ContentCard({
             <source src={item.videoUrl} />
             Your browser does not support video playback.
           </video>
+        </div>
+      ) : item.type === "note" ? (
+        <div className="content-body">
+          <h3>{item.title}</h3>
+          {item.description && <p>{item.description}</p>}
+          <a className="content-note-link" href={item.fileUrl} target="_blank" rel="noreferrer">
+            <span><FileText size={22} /></span>
+            <b>Open PDF note</b>
+            <ExternalLink size={15} />
+          </a>
         </div>
       ) : (
         <div className="content-body">

@@ -11,6 +11,14 @@ export const getVideoUploadSignature = (communityId) =>
   http.post(`/communities/${communityId}/videos/signature`).then(data);
 export const createCommunityVideo = (communityId, body) =>
   http.post(`/communities/${communityId}/videos`, body).then(data);
+export const getNoteUploadSignature = (communityId) =>
+  http.post(`/communities/${communityId}/notes/signature`).then(data);
+export const createCommunityNote = (communityId, body) =>
+  http.post(`/communities/${communityId}/notes`, body).then(data);
+export const listCommunityLessons = (communityId) =>
+  http.get(`/communities/${communityId}/lessons`).then(data);
+export const createCommunityLesson = (communityId, body) =>
+  http.post(`/communities/${communityId}/lessons`, body).then(data);
 export const deleteContent = (id) => http.delete(`/content/${id}`).then(data);
 
 export const listCommunityAssignments = (communityId, params = {}) =>

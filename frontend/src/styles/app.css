@@ -396,11 +396,35 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .content-label.announcement { background: color-mix(in srgb, var(--sun) 55%, var(--field)); }
 .content-label.doubt { background: color-mix(in srgb, var(--lilac) 55%, var(--field)); }
 .content-label.video { background: color-mix(in srgb, var(--sky) 55%, var(--field)); }
+.content-label.note { background: color-mix(in srgb, var(--coral) 55%, var(--field)); }
 .content-body { margin-top: 13px; }
 .content-body h3 { font-size: 1.35rem; }
 .content-body > p { color: var(--ink-2); margin-top: 5px; white-space: pre-wrap; }
 .content-body .post-body { color: var(--ink); overflow-wrap: anywhere; }
 .community-video { display: block; width: 100%; max-height: 520px; margin-top: 12px; border-radius: 16px; background: #08090b; }
+.content-note-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--field-edge);
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--ink);
+  text-decoration: none;
+}
+.content-note-link:hover { border-color: var(--coral); }
+.content-note-link > span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--coral) 22%, var(--field));
+  color: var(--coral);
+}
+.content-note-link b { flex: 1; }
 .content-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; min-height: 26px; flex-wrap: wrap; }
 .content-card-actions .soft { font-size: 0.85rem; }
 .content-card-buttons { display: flex; align-items: center; gap: 6px; margin-left: auto; }
@@ -536,6 +560,126 @@ html[data-theme="dark"] .community-context-menu {
 .status.graded { background: var(--mint); }
 .community-assignments { display: grid; gap: 16px; }
 .assignments-sub { margin-top: 4px; color: var(--ink-2); font-size: 0.92rem; }
+.community-lessons { display: grid; gap: 22px; }
+.lesson-resource-section {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--field-edge);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--field) 58%, transparent);
+}
+.lesson-resource-title { display: flex; align-items: center; gap: 10px; }
+.lesson-resource-title > span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--sky) 45%, var(--field));
+  color: var(--navy);
+}
+.lesson-resource-title > span.note { background: color-mix(in srgb, var(--coral) 45%, var(--field)); }
+.lesson-resource-title h3 { font-size: 1.12rem; }
+.lesson-resource-title p { color: var(--ink-2); font-size: 0.82rem; }
+.lesson-resource-list { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.lesson-resource-empty { padding: 24px 16px; }
+.lesson-resource-skel { height: 150px; }
+.lesson-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.lesson-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 120px;
+  padding: 17px;
+  border: 1px solid var(--field-edge);
+  border-radius: 24px;
+  background: var(--glass);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.lesson-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--a);
+  box-shadow: 0 18px 34px -22px var(--glass-shadow);
+}
+.lesson-number {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--a), var(--a2, var(--a)));
+  color: var(--btn-ink, #14203f);
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+.lesson-card-copy { display: grid; gap: 4px; min-width: 0; }
+.lesson-card-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-card-copy small { color: var(--ink-2); line-height: 1.35; }
+.lesson-card-count {
+  grid-column: 2;
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.lesson-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 11px;
+  border: 1px solid var(--field-edge);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.lesson-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--field-edge);
+  border-radius: 24px;
+  background: var(--glass);
+}
+.lesson-detail-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.lesson-detail-head p { margin-top: 4px; color: var(--ink-2); }
+.lesson-resource-tabs {
+  display: flex;
+  gap: 5px;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid var(--field-edge);
+  border-radius: 16px;
+  background: var(--field);
+}
+.lesson-resource-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 800;
+  cursor: pointer;
+}
+.lesson-resource-tabs button.on { background: var(--a); color: var(--navy); }
 .assignment-composer { max-width: 720px; }
 .assignment-composer h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .assignment-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
@@ -865,8 +1009,14 @@ html[data-theme="dark"] .community-context-menu {
   transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease;
 }
 .assign-circle-action:hover:not(:disabled) .assign-circle-icon { transform: translateY(-2px); border-color: var(--a); }
-.assign-circle-icon.upload { color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, var(--field)); }
-.assign-circle-icon.link { color: var(--sky); background: color-mix(in srgb, var(--sky) 14%, var(--field)); }
+.assign-circle-icon.upload {
+  color: color-mix(in srgb, var(--mint) 64%, #07503f);
+  background: color-mix(in srgb, var(--mint) 22%, var(--field));
+}
+.assign-circle-icon.link {
+  color: color-mix(in srgb, var(--sky) 64%, #1b5598);
+  background: color-mix(in srgb, var(--sky) 22%, var(--field));
+}
 .assign-circle-icon.checklist { color: var(--lilac); background: color-mix(in srgb, var(--lilac) 16%, var(--field)); }
 
 .assign-link-drawer {

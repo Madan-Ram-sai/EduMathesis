@@ -1,12 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CircleHelp, Clapperboard, Megaphone, MessageSquare, Sparkles } from "lucide-react";
+import { BookOpen, Check, CircleHelp, Clapperboard, FileText, Megaphone, MessageSquare, Sparkles } from "lucide-react";
+import { listCommunityLessons } from "../../api/content";
+import { msg } from "../../api/http";
 import PostComposer from "./PostComposer";
 import VideoComposer from "./VideoComposer";
+import NoteComposer from "./NoteComposer";
+import LessonComposer from "./LessonComposer";
+import Alert from "../ui/Alert";
 import "../../styles/studio.css";
 
 // What a person can create. `teacher` modes are hidden for students.
 const MODES = [
+  {
+    key: "lesson", label: "New lesson", icon: BookOpen, color: "rose", teacher: true,
+    hint: "Create a lesson container",
+  },
   {
     key: "general", label: "Post", icon: MessageSquare, color: "mint",
     hint: "Share an update with everyone",
@@ -29,13 +38,35 @@ const MODES = [
     key: "video", label: "Lesson video", icon: Clapperboard, color: "sky", teacher: true, notify: true,
     hint: "Upload and publish a lesson",
   },
+  {
+    key: "note", label: "Lesson note", icon: FileText, color: "coral", teacher: true, notify: true,
+    hint: "Upload a PDF for the lesson",
+  },
 ];
 
 export default function CreateStudio({ community, user, isTeacher, onPublished }) {
   const modes = MODES.filter((m) => !m.teacher || isTeacher);
   const [key, setKey] = useState("general");
   const [postBody, setPostBody] = useState(""); // kept when switching between post types
+  const [lessons, setLessons] = useState([]);
+  const [lessonId, setLessonId] = useState("");
+  const [lessonsError, setLessonsError] = useState("");
   const mode = modes.find((m) => m.key === key) ?? modes[0];
+
+  useEffect(() => {
+    if (!isTeacher) return;
+    let active = true;
+    listCommunityLessons(community.id)
+      .then((items) => {
+        if (!active) return;
+        setLessons(items);
+        setLessonId((current) => current || items[0]?.id || "");
+      })
+      .catch((error) => active && setLessonsError(msg(error)));
+    return () => {
+      active = false;
+    };
+  }, [community.id, isTeacher]);
 
   return (
     <section className="cs" style={{ "--cs": `var(--${mode.color})` }}>
@@ -46,10 +77,12 @@ export default function CreateStudio({ community, user, isTeacher, onPublished }
         <h2>Share something with {community.name}</h2>
         <p>
           {isTeacher
-            ? "Post an update, answer a doubt, announce to everyone, or publish a lesson video."
+            ? "Post an update, answer a doubt, announce to everyone, or publish lesson videos and PDFs."
             : "Share an update or ask a doubt. Teachers and classmates will see it in the feed."}
         </p>
       </div>
+
+      {lessonsError && <Alert>{lessonsError}</Alert>}
 
       <div className="cs-tiles" role="tablist" aria-label="What do you want to create?">
         {modes.map((m) => {
@@ -79,14 +112,18 @@ export default function CreateStudio({ community, user, isTeacher, onPublished }
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={mode.key === "video" ? "video" : "post"}
+          key={mode.key === "video" || mode.key === "note" || mode.key === "lesson" ? mode.key : "post"}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          {mode.key === "video" ? (
-            <VideoComposer community={community} onPublished={onPublished} />
+          {mode.key === "lesson" ? (
+            <LessonComposer community={community} onPublished={onPublished} />
+          ) : mode.key === "video" ? (
+            <VideoComposer community={community} lessons={lessons} lessonId={lessonId} setLessonId={setLessonId} onPublished={onPublished} />
+          ) : mode.key === "note" ? (
+            <NoteComposer community={community} lessons={lessons} lessonId={lessonId} setLessonId={setLessonId} onPublished={onPublished} />
           ) : (
             <PostComposer
               community={community}

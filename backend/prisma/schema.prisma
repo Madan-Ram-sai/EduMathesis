@@ -26,6 +26,7 @@ enum ContentType {
   video
   post
   assignment
+  note
 }
 
 enum PostType {
@@ -50,6 +51,7 @@ enum NotificationType {
   new_assignment
   new_post
   new_video
+  new_note
   doubt_reply
   chat_request
   teacher_approved
@@ -94,6 +96,7 @@ model User {
   communityNotificationMutes CommunityNotificationMute[]
   gradedSubmissions          AssignmentSubmission[]      @relation("assignment_grader")
   commentsDeleted            Comment[]                   @relation("comment_deleter")
+  lessons                    Lesson[]
 
   @@map("users")
 }
@@ -170,6 +173,7 @@ model Community {
   members           CommunityMember[]
   inviteLinks       InviteLink[]
   contents          Content[]
+  lessons           Lesson[]
   notifications     Notification[]
   notificationMutes CommunityNotificationMute[]
 
@@ -218,17 +222,40 @@ model Content {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
+  lessonId    String?     @map("lesson_id") @db.Uuid
+  lesson      Lesson?     @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  position    Int?
 
   video            Video?
   post             Post?
   assignment       Assignment?
+  note             Note?
   comments         Comment[]
   notificationMute ContentNotificationMute[]
 
   @@index([communityId], map: "idx_contents_community_id")
   @@index([contentType], map: "idx_contents_type")
   @@index([communityId, createdAt, id], map: "idx_contents_community_created_id")
+  @@index([lessonId, position], map: "idx_contents_lesson_position")
   @@map("contents")
+}
+
+model Lesson {
+  id          String    @id @default(uuid()) @db.Uuid
+  communityId String    @map("community_id") @db.Uuid
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdBy   String    @map("created_by") @db.Uuid
+  creator     User      @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  title       String    @db.VarChar(255)
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  resources   Content[]
+
+  @@unique([communityId, position], map: "uq_lessons_community_position")
+  @@index([communityId, position], map: "idx_lessons_community_position")
+  @@map("lessons")
 }
 
 model Video {
@@ -262,6 +289,16 @@ model Assignment {
   submissions AssignmentSubmission[]
 
   @@map("assignments")
+}
+
+model Note {
+  id          String  @id @db.Uuid
+  content     Content @relation(fields: [id], references: [id], onDelete: Cascade)
+  title       String  @db.VarChar(255)
+  description String? @default("") @db.Text
+  fileUrl     String  @map("file_url") @db.Text
+
+  @@map("notes")
 }
 
 model AssignmentSubmission {

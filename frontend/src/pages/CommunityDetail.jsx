@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Bell, BellOff, ClipboardList, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Users } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, BookOpen, ClipboardList, Copy, DoorOpen, KeyRound, MessageSquare, Plus, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
@@ -27,6 +27,7 @@ import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
 import ContentCard from "../components/community/ContentCard";
 import AssignmentsTab from "../components/community/AssignmentsTab";
+import LessonsTab from "../components/community/LessonsTab";
 import CreateStudio from "../components/community/CreateStudio";
 import CommunityContextMenu from "../components/community/CommunityContextMenu";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
@@ -49,7 +50,7 @@ export default function CommunityDetail() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const activeTab =
-    tabParam === "assignments" || tabParam === "members" || tabParam === "create"
+    tabParam === "assignments" || tabParam === "members" || tabParam === "create" || tabParam === "lessons"
       ? tabParam
       : "feed";
   const setActiveTab = (tab) => {
@@ -200,9 +201,9 @@ export default function CommunityDetail() {
   const isTeacher = user.role === "admin" || (user.role === "teacher" && !!community?.joinedAt);
   const canWrite = user.role === "admin" || !!community?.joinedAt;
 
-  const handlePublished = () => {
+  const handlePublished = (type) => {
     setFeedVersion((version) => version + 1);
-    setActiveTab("feed");
+    setActiveTab(type === "video" || type === "note" || type === "lesson" ? "lessons" : "feed");
   };
 
   const loadMore = async () => {
@@ -387,6 +388,7 @@ export default function CommunityDetail() {
         <div className="community-tabs" role="tablist" aria-label="Community sections">
           <button type="button" role="tab" aria-selected={activeTab === "feed"} className={activeTab === "feed" ? "on" : ""} onClick={() => setActiveTab("feed")}><MessageSquare size={16} /> Feed</button>
           {canWrite && <button type="button" role="tab" aria-selected={activeTab === "create"} className={activeTab === "create" ? "on" : ""} onClick={() => setActiveTab("create")}><Plus size={16} /> Create</button>}
+          <button type="button" role="tab" aria-selected={activeTab === "lessons"} className={activeTab === "lessons" ? "on" : ""} onClick={() => setActiveTab("lessons")}><BookOpen size={16} /> Lessons</button>
           <button type="button" role="tab" aria-selected={activeTab === "assignments"} className={activeTab === "assignments" ? "on" : ""} onClick={() => setActiveTab("assignments")}><ClipboardList size={16} /> Assignments</button>
           <button type="button" role="tab" aria-selected={activeTab === "members"} className={activeTab === "members" ? "on" : ""} onClick={() => setActiveTab("members")}><Users size={16} /> Members</button>
         </div>
@@ -401,6 +403,7 @@ export default function CommunityDetail() {
                 <option value="">All content</option>
                 <option value="post">Posts</option>
                 <option value="video">Videos</option>
+                <option value="note">PDF notes</option>
                 <option value="assignment">Assignments</option>
               </select>
             </div>
@@ -469,6 +472,18 @@ export default function CommunityDetail() {
         </div>
       ) : activeTab === "create" && canWrite ? (
         <CreateStudio community={community} user={user} isTeacher={isTeacher} onPublished={handlePublished} />
+        ) : activeTab === "lessons" ? (
+          <LessonsTab
+            communityId={id}
+            currentUser={user}
+            isTeacher={isTeacher}
+            refreshKey={feedVersion}
+            mutedContentIds={mutedContentIds}
+            mutingContentId={mutingContentId}
+            onToggleMute={toggleContentMute}
+            onDelete={(contentItem) => setConfirmDeleteItem(contentItem)}
+            onCreate={() => setActiveTab("create")}
+          />
         ) : activeTab === "assignments" ? (
           <AssignmentsTab
             communityId={id}
@@ -543,14 +558,14 @@ export default function CommunityDetail() {
 
       <ConfirmDialog
         open={!!confirmDeleteItem}
-        title={`Delete this ${confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : "post"}?`}
+        title={`Delete this ${confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : confirmDeleteItem?.type === "note" ? "PDF note" : "post"}?`}
         confirmLabel="Yes, delete"
         busyLabel="Deleting…"
         busy={deletingContent}
         onCancel={() => !deletingContent && setConfirmDeleteItem(null)}
         onConfirm={confirmRemoveContent}
       >
-        <p>Are you sure you want to delete this {confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : "post"}? This cannot be undone.</p>
+        <p>Are you sure you want to delete this {confirmDeleteItem?.type === "assignment" ? "assignment" : confirmDeleteItem?.type === "video" ? "video" : confirmDeleteItem?.type === "note" ? "PDF note" : "post"}? This cannot be undone.</p>
       </ConfirmDialog>
     </div>
   );
