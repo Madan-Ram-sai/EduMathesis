@@ -730,6 +730,115 @@ html[data-theme="dark"] .community-context-menu {
 .assign-attach-head h2 { font-size: 1.02rem; margin: 0; }
 .assign-attach-head p { margin: 3px 0 0; font-size: 0.85rem; color: var(--ink-2); }
 .assign-drop-pill { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--a) 22%, var(--field)); color: var(--ink); font-size: 0.76rem; font-weight: 800; }
+
+/* Assignment page-wide file drop */
+.assign-page-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--a) 28%, transparent), transparent 40%),
+    rgba(12, 18, 34, 0.68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  animation: assign-drop-fade 180ms ease-out;
+}
+.assign-page-drop::before,
+.assign-page-drop::after {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border: 3px dashed color-mix(in srgb, var(--a) 88%, white);
+  border-radius: 34px;
+  animation: assign-drop-border 1.2s ease-in-out infinite;
+}
+.assign-page-drop::after {
+  inset: 29px;
+  border-width: 1px;
+  opacity: 0.42;
+  animation-delay: -0.6s;
+}
+.assign-page-drop-card {
+  position: relative;
+  width: min(440px, calc(100vw - 48px));
+  min-height: 310px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 38px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--a) 72%, white);
+  border-radius: 32px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--a) 46%, rgba(255, 255, 255, 0.94)), rgba(255, 255, 255, 0.94));
+  box-shadow: 0 35px 90px -28px rgba(0, 0, 0, 0.65), 0 0 0 8px color-mix(in srgb, var(--a) 18%, transparent);
+  color: #14203f;
+  text-align: center;
+  animation: assign-drop-card 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.assign-page-drop-card b {
+  margin-top: 14px;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  line-height: 1.1;
+}
+.assign-page-drop-card small {
+  color: rgba(20, 32, 63, 0.72);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.assign-page-drop-icon {
+  position: relative;
+  z-index: 2;
+  width: 94px;
+  height: 94px;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--a), var(--a2, var(--a)));
+  box-shadow: 0 22px 42px -16px color-mix(in srgb, var(--a) 95%, transparent);
+  animation: assign-drop-icon 1.35s ease-in-out infinite;
+}
+.assign-page-drop-orbit {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border: 2px dashed color-mix(in srgb, var(--a) 65%, #14203f);
+  border-radius: 50%;
+  opacity: 0.42;
+  animation: assign-drop-orbit 7s linear infinite;
+}
+.assign-page-drop-spark {
+  position: absolute;
+  color: #fff;
+  font-size: 1.45rem;
+  text-shadow: 0 3px 12px rgba(20, 32, 63, 0.3);
+  animation: assign-drop-spark 1.1s ease-in-out infinite;
+}
+.assign-page-drop-spark-a { top: 22%; left: 18%; }
+.assign-page-drop-spark-b { right: 17%; bottom: 28%; animation-delay: -0.55s; }
+@keyframes assign-drop-fade { from { opacity: 0; } }
+@keyframes assign-drop-card {
+  from { opacity: 0; transform: scale(0.82) translateY(18px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes assign-drop-border {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(0.985); }
+}
+@keyframes assign-drop-icon {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-9px) rotate(4deg); }
+}
+@keyframes assign-drop-orbit { to { transform: rotate(360deg); } }
+@keyframes assign-drop-spark {
+  0%, 100% { opacity: 0.35; transform: scale(0.7) rotate(0); }
+  50% { opacity: 1; transform: scale(1.25) rotate(18deg); }
+}
 .assign-hidden-input { display: none; }
 .assign-attach-actions { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 10px 0 4px; flex-wrap: wrap; }
 .assign-circle-action {

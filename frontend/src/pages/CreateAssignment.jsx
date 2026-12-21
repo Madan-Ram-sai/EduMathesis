@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Bell,
@@ -111,6 +111,8 @@ export default function CreateAssignment() {
   const [linkDraft, setLinkDraft] = useState({ label: "", url: "" });
   const [linkError, setLinkError] = useState("");
   const [dragActive, setDragActive] = useState(false);
+  const [pageDrag, setPageDrag] = useState(false);
+  const dragDepthRef = useRef(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -173,11 +175,56 @@ export default function CreateAssignment() {
     navigate(returnPath);
   };
 
-  const handlePickFile = (picked) => {
+  const handlePickFile = useCallback((picked) => {
     if (!picked) return;
     setFile(picked);
     setSubmitError("");
-  };
+  }, []);
+
+  useEffect(() => {
+    const hasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+    const reset = () => {
+      dragDepthRef.current = 0;
+      setPageDrag(false);
+    };
+    const enter = (event) => {
+      if (submitting || !hasFiles(event)) return;
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      setPageDrag(true);
+    };
+    const over = (event) => {
+      if (submitting || !hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    };
+    const leave = () => {
+      if (submitting) return;
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setPageDrag(false);
+    };
+    const drop = (event) => {
+      if (submitting || !hasFiles(event)) return;
+      event.preventDefault();
+      reset();
+      handlePickFile(event.dataTransfer.files?.[0]);
+    };
+
+    document.addEventListener("dragenter", enter);
+    document.addEventListener("dragover", over);
+    document.addEventListener("dragleave", leave);
+    document.addEventListener("drop", drop);
+    document.addEventListener("dragend", reset);
+    window.addEventListener("blur", reset);
+    return () => {
+      document.removeEventListener("dragenter", enter);
+      document.removeEventListener("dragover", over);
+      document.removeEventListener("dragleave", leave);
+      document.removeEventListener("drop", drop);
+      document.removeEventListener("dragend", reset);
+      window.removeEventListener("blur", reset);
+    };
+  }, [handlePickFile, submitting]);
 
   const handleAddLink = () => {
     const cleanUrl = normalizeExternalUrl(linkDraft.url);
@@ -368,6 +415,7 @@ export default function CreateAssignment() {
               onDragLeave={() => setDragActive(false)}
               onDrop={(e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 setDragActive(false);
                 const dropped = e.dataTransfer.files?.[0];
                 if (dropped) handlePickFile(dropped);
@@ -615,6 +663,21 @@ export default function CreateAssignment() {
           </aside>
         </form>
       </main>
+
+      {pageDrag && (
+        <div className="assign-page-drop" role="presentation">
+          <div className="assign-page-drop-card">
+            <span className="assign-page-drop-orbit" aria-hidden="true" />
+            <span className="assign-page-drop-icon" aria-hidden="true">
+              <Upload size={42} />
+            </span>
+            <span className="assign-page-drop-spark assign-page-drop-spark-a" aria-hidden="true">✦</span>
+            <span className="assign-page-drop-spark assign-page-drop-spark-b" aria-hidden="true">✦</span>
+            <b>Drop your file anywhere</b>
+            <small>Release to attach it to this assignment</small>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmDiscard}
