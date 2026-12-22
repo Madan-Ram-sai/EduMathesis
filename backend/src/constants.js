@@ -5,6 +5,12 @@ export const NOTIFICATION_DEFAULTS = {
   MAX_LIMIT: 100,
 };
 
+export const CHAT_DEFAULTS = {
+  MESSAGE_LIMIT: 30,
+  MAX_MESSAGE_LIMIT: 50,
+  MESSAGE_MAX_LENGTH: 4000,
+};
+
 export const NOTIFICATION_TYPES = {
   NEW_ASSIGNMENT: "new_assignment",
   NEW_POST: "new_post",
@@ -12,6 +18,7 @@ export const NOTIFICATION_TYPES = {
   NEW_NOTE: "new_note",
   DOUBT_REPLY: "doubt_reply",
   CHAT_REQUEST: "chat_request",
+  CHAT_MESSAGE: "chat_message",
   TEACHER_APPROVED: "teacher_approved",
   TEACHER_REJECTED: "teacher_rejected",
   ASSIGNMENT_SUBMITTED: "assignment_submitted",
@@ -24,7 +31,7 @@ export const NOTIFICATION_CATEGORY_TYPES = {
     NOTIFICATION_TYPES.TEACHER_APPROVED,
     NOTIFICATION_TYPES.TEACHER_REJECTED,
   ],
-  chats: [],
+  chats: [NOTIFICATION_TYPES.CHAT_MESSAGE],
   community: [
     NOTIFICATION_TYPES.NEW_ASSIGNMENT,
     NOTIFICATION_TYPES.NEW_POST,
@@ -42,6 +49,7 @@ export const NOTIFICATION_REF_TYPES = { // which table the notification need to 
   COMMUNITY: "community",
   ASSIGNMENT: "assignment",
   CHAT_REQUEST: "chat_request",
+  CONVERSATION: "conversation",
   TEACHER_REQUEST: "teacher_request",
   VIDEO: "video",
   NOTE: "note",

@@ -26,12 +26,14 @@ import communityRouter from "./routes/community.routes.js";
 import teacherRequestRouter from "./routes/teacher-request.routes.js";
 import contentRouter from "./routes/content.routes.js";
 import notificationRouter from "./routes/notifications.routes.js";
+import chatRouter from "./routes/chat.routes.js";
 
 // Routes declaration
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/communities", communityRouter);
 app.use("/api/v1/teacher-requests", teacherRequestRouter);
 app.use("/api/v1/notifications", notificationRouter);
+app.use("/api/v1/chats", chatRouter);
 app.use("/api/v1", contentRouter);
 // Global Error Handler
 app.use((err, req, res, next) => {

@@ -30,3 +30,17 @@ export const getContentAccessService = async (user, contentId, { type, include }
   if (!content) throw new ApiError(404, "Content not found");
   return { content, ...(await communityAccessService(user, content.communityId)) };
 };
+
+// A conversation is private to its two participants.
+export const conversationAccessService = async (user, conversationId, { include } = {}) => {
+  assertUuid(conversationId, "conversation id");
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    ...(include ? { include } : {}),
+  });
+  if (!conversation) throw new ApiError(404, "Conversation not found");
+  if (conversation.userOneId !== user.id && conversation.userTwoId !== user.id) {
+    throw new ApiError(403, "You are not a participant in this conversation");
+  }
+  return conversation;
+};
