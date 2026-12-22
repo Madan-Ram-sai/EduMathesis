@@ -8,7 +8,7 @@ import {
 } from "../services/content.service.js";
 import { createVideoService, deleteVideoService } from "../services/video.service.js";
 import { createNoteService } from "../services/note.service.js";
-import { createLessonService, listLessonsService } from "../services/lesson.service.js";
+import { createLessonService, getLessonService, listLessonsService } from "../services/lesson.service.js";
 import { createPostService } from "../services/post.service.js";
 import { getCloudinarySignatureService } from "../services/cloudinary.service.js";
 
@@ -77,6 +77,11 @@ export const createLesson = asyncHandler(async (req, res) => {
 export const listLessons = asyncHandler(async (req, res) => {
   const lessons = await listLessonsService(req.user, req.community.id);
   return res.status(200).json(new ApiResponse(200, lessons, "OK"));
+});
+
+export const getLesson = asyncHandler(async (req, res) => {
+  const lesson = await getLessonService(req.user, req.community.id, req.params.lessonId);
+  return res.status(200).json(new ApiResponse(200, lesson, "OK"));
 });
 
 export const createPost = asyncHandler(async (req, res) => {
