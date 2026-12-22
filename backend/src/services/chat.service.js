@@ -5,6 +5,7 @@ import { cursorOrder, cursorWhere, pageOf } from "../utils/cursor.js";
 import { conversationAccessService } from "./access.service.js";
 import { authorSelect } from "./content.service.js";
 import { createNotificationService } from "./notifications.services.js";
+import { emitToUser, emitToUsers } from "../sockets/index.js";
 import {
   CHAT_DEFAULTS,
   NOTIFICATION_REF_TYPES,
@@ -31,6 +32,85 @@ const findActiveUser = async (userId) => {
   });
   if (!user) throw new ApiError(404, "User not found");
   return user;
+};
+
+export const searchChatUsersService = async (user, query = {}) => {
+  const q = String(query.q ?? "").trim();
+  const take = int(query.limit, "limit", { min: 1, max: 20, def: 12 });
+  const users = await prisma.user.findMany({
+    where: {
+      deletedAt: null,
+      id: { not: user.id },
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { username: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
+    select: authorSelect,
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    take,
+  });
+  if (users.length === 0) return [];
+
+  const userIds = users.map(({ id }) => id);
+  const [conversations, pendingRequests] = await Promise.all([
+    prisma.conversation.findMany({
+      where: {
+        OR: [
+          { userOneId: user.id, userTwoId: { in: userIds } },
+          { userTwoId: user.id, userOneId: { in: userIds } },
+        ],
+      },
+      select: { id: true, userOneId: true, userTwoId: true },
+    }),
+    prisma.chatRequest.findMany({
+      where: {
+        status: "pending",
+        OR: [
+          { senderId: user.id, receiverId: { in: userIds } },
+          { receiverId: user.id, senderId: { in: userIds } },
+        ],
+      },
+      select: { id: true, senderId: true, receiverId: true },
+    }),
+  ]);
+
+  const conversationByUserId = new Map(
+    conversations.map((conversation) => [
+      conversation.userOneId === user.id
+        ? conversation.userTwoId
+        : conversation.userOneId,
+      conversation.id,
+    ]),
+  );
+  const pendingByUserId = new Map(
+    pendingRequests.map((request) => [
+      request.senderId === user.id ? request.receiverId : request.senderId,
+      request,
+    ]),
+  );
+
+  return users.map((chatUser) => {
+    const conversationId = conversationByUserId.get(chatUser.id);
+    if (conversationId) {
+      return { ...chatUser, connection: { status: "connected", conversationId } };
+    }
+    const pending = pendingByUserId.get(chatUser.id);
+    if (pending) {
+      return {
+        ...chatUser,
+        connection:
+          pending.senderId === user.id
+            ? { status: "request_sent", requestId: pending.id }
+            : { status: "request_received", requestId: pending.id },
+      };
+    }
+    return { ...chatUser, connection: { status: "none" } };
+  });
 };
 
 /* 
@@ -74,8 +154,8 @@ export const sendChatRequestService = async (user, body) => {
     );
   }
 
-  return prisma.$transaction(async (tx) => {
-    const request = await tx.chatRequest.create({
+  const request = await prisma.$transaction(async (tx) => {
+    const created = await tx.chatRequest.create({
       data: { senderId: user.id, receiverId },
       include: requestWithUsers,
     });
@@ -85,14 +165,17 @@ export const sendChatRequestService = async (user, body) => {
         userId: receiverId,
         type: NOTIFICATION_TYPES.CHAT_REQUEST,
         refType: NOTIFICATION_REF_TYPES.CHAT_REQUEST,
-        refId: request.id,
+        refId: created.id,
         message: `${user.name} sent you a chat request`,
       },
       tx,
     );
 
-    return request;
+    return created;
   });
+
+  emitToUser(receiverId, "chat:request:new", request);
+  return request;
 };
 
 export const listChatRequestsService = async (user, query = {}) => {
@@ -133,7 +216,7 @@ export const respondToChatRequestService = async (user, requestId, body) => {
     throw new ApiError(400, "status must be accepted or rejected");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const request = await tx.chatRequest.findUnique({ where: { id: requestId } });
     if (!request) throw new ApiError(404, "Chat request not found");
     if (request.receiverId !== user.id) {
@@ -181,6 +264,13 @@ export const respondToChatRequestService = async (user, requestId, body) => {
 
     return { request: updatedRequest, conversation };
   });
+
+  emitToUsers(
+    [result.request.senderId, result.request.receiverId],
+    "chat:request:updated",
+    result,
+  );
+  return result;
 };
 
 /* 
@@ -250,16 +340,37 @@ export const getConversationService = async (user, conversationId) => {
 };
 
 export const markConversationReadService = async (user, conversationId) => {
-  await conversationAccessService(user, conversationId);
-  const { count } = await prisma.chatMessage.updateMany({
-    where: {
-      conversationId,
-      senderId: { not: user.id },
-      isRead: false,
-      deletedAt: null,
-    },
-    data: { isRead: true },
-  });
+  const conversation = await conversationAccessService(user, conversationId);
+  const [{ count }] = await prisma.$transaction([
+    prisma.chatMessage.updateMany({
+      where: {
+        conversationId,
+        senderId: { not: user.id },
+        isRead: false,
+        deletedAt: null,
+      },
+      data: { isRead: true },
+    }),
+    prisma.notification.updateMany({
+      where: {
+        userId: user.id,
+        type: NOTIFICATION_TYPES.CHAT_MESSAGE,
+        refType: NOTIFICATION_REF_TYPES.CONVERSATION,
+        refId: conversationId,
+        isRead: false,
+      },
+      data: { isRead: true, unreadCount: 0 },
+    }),
+  ]);
+  const otherUserId =
+    conversation.userOneId === user.id
+      ? conversation.userTwoId
+      : conversation.userOneId;
+  emitToUsers(
+    [user.id, otherUserId],
+    "conversation:read",
+    { conversationId, readerId: user.id, updatedCount: count },
+  );
   return { updatedCount: count };
 };
 
@@ -297,8 +408,8 @@ export const sendMessageService = async (user, conversationId, body) => {
   const receiverId =
     conversation.userOneId === user.id ? conversation.userTwoId : conversation.userOneId;
 
-  return prisma.$transaction(async (tx) => {
-    const message = await tx.chatMessage.create({
+  const message = await prisma.$transaction(async (tx) => {
+    const created = await tx.chatMessage.create({
       data: { conversationId, senderId: user.id, content },
       include: messageWithSender,
     });
@@ -319,8 +430,11 @@ export const sendMessageService = async (user, conversationId, body) => {
       tx,
     );
 
-    return message;
+    return created;
   });
+
+  emitToUsers([user.id, receiverId], "message:new", message);
+  return message;
 };
 
 export const editMessageService = async (user, messageId, body) => {
@@ -331,25 +445,40 @@ export const editMessageService = async (user, messageId, body) => {
 
   const message = await prisma.chatMessage.findFirst({
     where: { id: messageId, deletedAt: null },
-    select: { id: true, senderId: true },
+    select: {
+      id: true,
+      senderId: true,
+      conversation: { select: { userOneId: true, userTwoId: true } },
+    },
   });
   if (!message) throw new ApiError(404, "Message not found");
   if (message.senderId !== user.id) {
     throw new ApiError(403, "Only the sender can edit this message");
   }
 
-  return prisma.chatMessage.update({
+  const updated = await prisma.chatMessage.update({
     where: { id: messageId },
     data: { content },
     include: messageWithSender,
   });
+  emitToUsers(
+    [message.conversation.userOneId, message.conversation.userTwoId],
+    "message:updated",
+    updated,
+  );
+  return updated;
 };
 
 export const deleteMessageService = async (user, messageId) => {
   assertUuid(messageId, "message id");
   const message = await prisma.chatMessage.findFirst({
     where: { id: messageId, deletedAt: null },
-    select: { id: true, conversationId: true, senderId: true },
+    select: {
+      id: true,
+      conversationId: true,
+      senderId: true,
+      conversation: { select: { userOneId: true, userTwoId: true } },
+    },
   });
   if (!message) throw new ApiError(404, "Message not found");
   if (message.senderId !== user.id) {
@@ -362,5 +491,11 @@ export const deleteMessageService = async (user, messageId) => {
     data: { deletedAt },
   });
 
-  return { id: message.id, conversationId: message.conversationId, deletedAt };
+  const result = { id: message.id, conversationId: message.conversationId, deletedAt };
+  emitToUsers(
+    [message.conversation.userOneId, message.conversation.userTwoId],
+    "message:deleted",
+    result,
+  );
+  return result;
 };

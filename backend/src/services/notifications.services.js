@@ -446,7 +446,7 @@ const listMutedContentService = async (userId, communityId = null) => {
   return { contentIds: rows.map((row) => row.contentId) };
 };
 
-/* ---------- Per-community mute / unmute ---------- */
+/*  Per-community mute / unmute  */
 const muteCommunityService = async (user, communityId) => {
   assertUuid(communityId, "communityId");
   const community = await prisma.community.findFirst({

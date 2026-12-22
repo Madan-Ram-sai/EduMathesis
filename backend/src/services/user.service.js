@@ -410,9 +410,9 @@ const changeUserPasswordService = async ({ userId, currentPassword, newPassword 
   return await getActiveUserById(userId);
 };
 
-/* ============================================================
+/* 
  * TEACHER APPROVAL FLOW SERVICES
- * ============================================================ */
+ *  */
 
 /**
  * Student requests to become a teacher.
@@ -504,9 +504,9 @@ const reviewTeacherRequestService = async ({ requestId, adminId, status }) => {
   });
 };
 
-/* ============================================================
+/* 
  * SEARCH & DISCOVERY SERVICES
- * ============================================================ */
+ *  */
 
 const searchTeachersService = async ({ query = "", limit = 20, offset = 0 }) => {
   const q = query.trim();
