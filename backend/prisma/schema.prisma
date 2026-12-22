@@ -266,6 +266,7 @@ model Video {
   description  String? @default("") @db.Text
   videoUrl     String  @map("video_url") @db.Text
   thumbnailUrl String? @default("") @map("thumbnail_url") @db.Text
+  notes        Note[]
 
   @@map("videos")
 }
@@ -295,10 +296,13 @@ model Assignment {
 model Note {
   id          String  @id @db.Uuid
   content     Content @relation(fields: [id], references: [id], onDelete: Cascade)
+  videoId     String? @map("video_id") @db.Uuid
+  video       Video?  @relation(fields: [videoId], references: [id], onDelete: SetNull)
   title       String  @db.VarChar(255)
   description String? @default("") @db.Text
   fileUrl     String  @map("file_url") @db.Text
 
+  @@index([videoId], map: "idx_notes_video_id")
   @@map("notes")
 }
 
