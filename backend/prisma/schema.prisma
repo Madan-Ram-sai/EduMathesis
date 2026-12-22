@@ -54,6 +54,7 @@ enum NotificationType {
   new_note
   doubt_reply
   chat_request
+  chat_message
   teacher_approved
   teacher_rejected
   assignment_submitted
