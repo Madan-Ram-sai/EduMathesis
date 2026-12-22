@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Check, CloudUpload, FileText, LoaderCircle, Replace, Trash2 } from "lucide-react";
 import { createCommunityNote, getNoteUploadSignature, uploadFileToCloudinary } from "../../api/content";
@@ -24,6 +24,7 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [videoId, setVideoId] = useState("");
   const [phase, setPhase] = useState("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -31,6 +32,11 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
   const [pageDrag, setPageDrag] = useState(false);
   const busy = phase !== "idle";
   const others = Math.max(0, (community.memberCount ?? 1) - 1);
+  const lessonVideos = useMemo(
+    () =>
+      lessons.find((lesson) => lesson.id === lessonId)?.resources.filter((item) => item.type === "video") ?? [],
+    [lessonId, lessons],
+  );
 
   const pick = useCallback((picked) => {
     if (!picked) return;
@@ -95,7 +101,10 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
   };
 
   const step = !file ? 0 : !title.trim() ? 1 : 2;
-  const canPublish = !!file && !!title.trim() && !!lessonId && !busy;
+  const effectiveVideoId = lessonVideos.some((video) => video.id === videoId)
+    ? videoId
+    : lessonVideos[0]?.id || "";
+  const canPublish = !!file && !!title.trim() && !!lessonId && !!effectiveVideoId && !busy;
 
   const publish = async (event) => {
     event.preventDefault();
@@ -112,6 +121,7 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
         description: description.trim(),
         fileUrl: uploaded.secure_url,
         lessonId,
+        videoId: effectiveVideoId,
       });
       toast.ok("Lesson note published");
       celebrate();
@@ -181,6 +191,14 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
                 {lessons.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.position}. {lesson.title}</option>)}
               </select>
               {!lessons.length && <small>No lessons yet — create one in the New lesson tile.</small>}
+            </div>
+            <div className="cs-field">
+              <label htmlFor="cs-note-video">Video <span aria-hidden="true">*</span></label>
+              <select id="cs-note-video" value={effectiveVideoId} onChange={(event) => setVideoId(event.target.value)} disabled={busy || !lessonVideos.length} required>
+                <option value="">Choose the video this PDF belongs to</option>
+                {lessonVideos.map((video) => <option key={video.id} value={video.id}>{video.title}</option>)}
+              </select>
+              {!lessonVideos.length && <small>Add a video to this lesson before uploading its PDF.</small>}
             </div>
             <div className="cs-field">
               <label htmlFor="cs-note-title">Title <span aria-hidden="true">*</span></label>

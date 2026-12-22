@@ -5,6 +5,7 @@ import GlassCard from "../ui/GlassCard";
 import RichText from "../ui/RichText";
 import { fmtDate } from "../../utils/validate";
 import { AssignmentCard } from "./AssignmentsTab";
+import CommentPill from "../discussion/CommentPill";
 
 export default function ContentCard({
   item,
@@ -55,6 +56,7 @@ export default function ContentCard({
           <Link className="soft" to={target} onClick={(event) => event.stopPropagation()}>
             Open {isAssignment ? "assignment" : "lesson"}
           </Link>
+          {isVideo && <CommentPill item={item} />}
           {onToggleMute && (
             <button
               type="button"
@@ -143,6 +145,7 @@ export default function ContentCard({
 
       <div className="content-card-actions">
         {showDetailsLink && <Link className="soft" to={`/content/${item.id}`}>Open details</Link>}
+        {(item.type === "video" || item.type === "post") && <CommentPill item={item} />}
         <div className="content-card-buttons">
           {onToggleMute && (
             <button
