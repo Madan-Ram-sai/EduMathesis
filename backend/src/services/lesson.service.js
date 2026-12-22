@@ -31,27 +31,34 @@ export const createLessonService = async (user, community, body) => {
   });
 };
 
+const withResources = (userId) => ({
+  ...lessonSelect,
+  resources: {
+    where: { deletedAt: null, contentType: { in: ["video", "note"] } },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    include: details(userId),
+  },
+});
+const shapeLesson = (lesson) => ({ ...lesson, resources: lesson.resources.map(shape) });
+
 export const listLessonsService = async (user, communityId) => {
   const lessons = await prisma.lesson.findMany({
     where: { communityId, deletedAt: null },
     orderBy: { position: "asc" },
-    select: {
-      ...lessonSelect,
-      resources: {
-        where: {
-          deletedAt: null,
-          contentType: { in: ["video", "note"] },
-        },
-        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-        include: details(user.id),
-      },
-    },
+    select: withResources(user.id),
   });
+  return lessons.map(shapeLesson);
+};
 
-  return lessons.map((lesson) => ({
-    ...lesson,
-    resources: lesson.resources.map(shape),
-  }));
+// One lesson with its videos and notes (used by the video watch page).
+export const getLessonService = async (user, communityId, lessonId) => {
+  const id = assertUuid(lessonId, "lessonId");
+  const lesson = await prisma.lesson.findFirst({
+    where: { id, communityId, deletedAt: null },
+    select: withResources(user.id),
+  });
+  if (!lesson) throw new ApiError(404, "Lesson not found");
+  return shapeLesson(lesson);
 };
 
 export const getLessonForResource = async (tx, lessonId, communityId) => {

@@ -18,6 +18,7 @@ export const details = (userId) => ({
   video: true,
   post: true,
   note: true,
+  _count: { select: { comments: { where: { deletedAt: null } } } },
   assignment: {
     include: {
       submissions: { where: { studentId: userId } },
@@ -26,7 +27,7 @@ export const details = (userId) => ({
   },
 });
 
-export const shape = ({ creator, video, post, assignment, note, ...content }) => {
+export const shape = ({ creator, video, post, assignment, note, _count, ...content }) => {
   let subtype = video ?? post ?? note;
   if (assignment) {
     const { submissions, _count, ...assignmentData } = assignment;
@@ -43,6 +44,7 @@ export const shape = ({ creator, video, post, assignment, note, ...content }) =>
     lessonId: content.lessonId,
     position: content.position,
     createdAt: content.createdAt,
+    commentCount: _count?.comments ?? 0,
     author: creator,
     ...subtype,
   };
