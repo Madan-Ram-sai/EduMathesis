@@ -12,6 +12,7 @@ import {
   getUploadSignature,
   listCommunityFeed,
   listLessons,
+  getLesson,
 } from "../controllers/content.controller.js";
 import commentRoutes from "./comment.routes.js";
 import assignmentRoutes from "./assignment.routes.js";
@@ -41,6 +42,7 @@ router.post("/communities/:communityId/notes", requireCommunityMember, createNot
 router.post("/communities/:communityId/posts", requireCommunityMember, createPost);
 router.get("/communities/:communityId/lessons", requireCommunityMember, listLessons);
 router.post("/communities/:communityId/lessons", requireCommunityMember, createLesson);
+router.get("/communities/:communityId/lessons/:lessonId", requireCommunityMember, getLesson);
 router.get("/content/:id", getContent);
 router.delete("/content/:id", deleteContent);
 
