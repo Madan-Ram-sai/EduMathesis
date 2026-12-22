@@ -105,6 +105,8 @@ export function getNotificationDetails(type) {
 export function getNotificationDestination(notification) {
   if (!notification) return null;
   if (notification.refType === "teacher_request") return "/become-teacher";
+  if (notification.refType === "conversation") return `/chats?c=${notification.refId}`;
+  if (notification.refType === "chat_request") return "/chats?panel=requests";
   if (["video", "post", "note", "content"].includes(notification.refType)) {
     return `/content/${notification.refId}`;
   }
