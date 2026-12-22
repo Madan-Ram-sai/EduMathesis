@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Sparkles, User, Users } from "lucide-react";
+import { ChevronDown, GraduationCap, KeyRound, LogOut, MessagesSquare, Search, ShieldCheck, Sparkles, User, Users } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useChat } from "../../context/useChat";
 import { useNotifications } from "../../context/useNotifications";
 import Logo from "../ui/Logo";
 import Blobs from "../ui/Blobs";
@@ -21,10 +22,12 @@ const pages = {
   "/admin": "requests",
   "/admin/teacher-requests": "requests",
   "/communities": "community",
+  "/chats": "chats",
 };
 
 export default function AppShell() {
   const { user, signOut } = useAuth();
+  const { attentionCount } = useChat();
   const { communityUnreadCounts } = useNotifications();
   const communityUnreadTotal = Object.values(communityUnreadCounts).reduce(
     (sum, count) => sum + count,
@@ -33,7 +36,9 @@ export default function AppShell() {
   const { pathname, key: locationKey } = useLocation();
   const page = pathname.startsWith("/communities/") || pathname.startsWith("/content/")
     ? "community"
-    : pages[pathname] || "home";
+    : pathname.startsWith("/chats")
+      ? "chats"
+      : pages[pathname] || "home";
   const nav = useNavigate();
   const [openForLocation, setOpenForLocation] = useState(null);
   const open = openForLocation === locationKey;
@@ -72,6 +77,17 @@ export default function AppShell() {
                 aria-label={`${communityUnreadTotal} unread community updates`}
               >
                 {communityUnreadTotal > 99 ? "99+" : communityUnreadTotal}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/chats" className="topnav-chats">
+            <MessagesSquare size={15} /> Chats
+            {attentionCount > 0 && (
+              <span
+                className="topnav-badge chat-nav-badge"
+                aria-label={`${attentionCount} unread chats or requests`}
+              >
+                {attentionCount > 99 ? "99+" : attentionCount}
               </span>
             )}
           </NavLink>

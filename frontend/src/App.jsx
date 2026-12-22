@@ -20,6 +20,7 @@ import CreateAssignment from "./pages/CreateAssignment";
 import ContentDetail from "./pages/ContentDetail";
 import AdminHub from "./pages/AdminHub";
 import Notifications from "./pages/Notifications";
+import Chats from "./pages/Chats";
 
 export default function App() {
   return (
@@ -45,6 +46,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/chats" element={<Chats />} />
+          <Route path="/messages" element={<Navigate to="/chats" replace />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/change-password" element={<ChangePassword />} />
           <Route path="/become-teacher" element={<BecomeTeacher />} />

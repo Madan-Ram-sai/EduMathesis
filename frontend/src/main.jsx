@@ -8,12 +8,14 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import { TeacherProvider } from "./context/TeacherContext";
 import { NotificationsProvider } from "./context/NotificationsContext";
+import { ChatProvider } from "./context/ChatContext";
 import "./styles/index.css";
 import "./styles/ui.css";
 import "./styles/auth.css";
 import "./styles/scene.css";
 import "./styles/app.css";
 import "./styles/notifications.css";
+import "./styles/chat.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -24,7 +26,9 @@ createRoot(document.getElementById("root")).render(
             <TeacherProvider>
               <AuthProvider>
                 <NotificationsProvider>
-                  <App />
+                  <ChatProvider>
+                    <App />
+                  </ChatProvider>
                 </NotificationsProvider>
               </AuthProvider>
             </TeacherProvider>
