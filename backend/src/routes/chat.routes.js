@@ -9,12 +9,16 @@ import {
   listMessages,
   markConversationRead,
   respondToChatRequest,
+  searchChatUsers,
   sendChatRequest,
   sendMessage,
 } from "../controllers/chat.controller.js";
 
 const router = Router();
 router.use(verifyJWT);
+
+// User discovery
+router.get("/users", searchChatUsers);
 
 // Chat requests
 router.get("/requests", listChatRequests);
