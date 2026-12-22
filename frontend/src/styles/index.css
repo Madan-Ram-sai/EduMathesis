@@ -118,6 +118,7 @@ html[data-theme="dark"]:has(.app-page) .app-page[data-page="home"] {
 [data-page="notifications"] { --a: var(--sky); --a2: var(--lilac); --b1: var(--sky); --b2: var(--lilac); --b3: var(--mint); --b4: var(--rose); }
 [data-page="home"]     { --a: var(--sun);   --a2: var(--coral); --b1: var(--sun);   --b2: var(--coral); --b3: var(--lilac); --b4: var(--sky); }
 [data-page="requests"] { --a: var(--request); --a2: #c084fc; --b1: var(--request); --b2: #c084fc; --b3: #a855f7; --b4: #f0abfc; }
+[data-page="chats"]    { --a: var(--coral); --a2: var(--lilac);  --b1: var(--coral);  --b2: var(--lilac);  --b3: var(--sun);   --b4: var(--mint); }
 
 /* ============ base ============ */
 *,
