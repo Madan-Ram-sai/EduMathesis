@@ -2,12 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, Bell, BellOff, ChevronDown, ChevronLeft, ChevronRight, FileText, Link2, MessagesSquare, Trash2,
+  ArrowLeft, Bell, BellOff, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Link2, MessagesSquare,
+  Pause, PictureInPicture2, Play, Trash2, Volume2, VolumeX,
 } from "lucide-react";
 import { getLesson, listCommunityVideos } from "../api/lessons";
 import { msg } from "../api/http";
 import { useToast } from "../context/ToastContext";
+import { useContextMenu } from "../hooks/useContextMenu";
+import { triggerDownload } from "../utils/media";
 import Avatar from "../components/ui/Avatar";
+import ContextMenu from "../components/ui/ContextMenu";
 import Linkify from "../components/discussion/Linkify";
 import CommentSection from "../components/discussion/CommentSection";
 import VideoPlayer from "../components/watch/VideoPlayer";
@@ -35,6 +39,7 @@ export default function VideoWatch({ content, user, isMuted, busyMute, onToggleM
   });
   const [counts, setCounts] = useState({});
   const [moreText, setMoreText] = useState(false);
+  const { menu, openMenu, closeMenu } = useContextMenu();
   const { communityId, lessonId } = content;
 
   const tab = params.get("tab") === "notes" ? "notes" : "comments";
@@ -103,6 +108,76 @@ export default function VideoWatch({ content, user, isMuted, busyMute, onToggleM
   const longDescription = !!description && (description.length > 220 || description.split("\n").length > 3);
   const autoPlay = params.get("autoplay") === "1";
 
+  const togglePip = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await video.requestPictureInPicture();
+    } catch {
+      toast.err("Picture-in-picture isn't available right now");
+    }
+  };
+
+  const openVideoMenu = (event) => {
+    const video = videoRef.current;
+    const paused = video ? video.paused : true;
+    const muted = video ? video.muted : false;
+    const inPip = !!video && document.pictureInPictureElement === video;
+    const pipAvailable =
+      typeof document !== "undefined" &&
+      document.pictureInPictureEnabled &&
+      typeof video?.requestPictureInPicture === "function";
+
+    openMenu(event, {
+      title: content.title,
+      actions: [
+        {
+          label: paused ? "Play" : "Pause",
+          icon: paused ? Play : Pause,
+          onSelect: () => {
+            if (!video) return;
+            if (paused) video.play().catch(() => {});
+            else video.pause();
+          },
+        },
+        {
+          label: muted ? "Unmute sound" : "Mute sound",
+          icon: muted ? Volume2 : VolumeX,
+          onSelect: () => {
+            if (video) video.muted = !video.muted;
+          },
+        },
+        pipAvailable && {
+          label: inPip ? "Exit picture-in-picture" : "Picture-in-picture",
+          icon: PictureInPicture2,
+          onSelect: togglePip,
+        },
+        { divider: true },
+        { label: "Copy video link", icon: Link2, onSelect: copyLink },
+        content.videoUrl && {
+          label: "Download video",
+          icon: Download,
+          onSelect: () => triggerDownload(content.videoUrl),
+        },
+        onToggleMute && { divider: true },
+        onToggleMute && {
+          label: isMuted ? "Unmute notifications" : "Mute notifications",
+          icon: isMuted ? Bell : BellOff,
+          disabled: busyMute,
+          onSelect: onToggleMute,
+        },
+        canDelete && onDelete && { divider: true },
+        canDelete && onDelete && {
+          label: "Delete video",
+          icon: Trash2,
+          danger: true,
+          onSelect: onDelete,
+        },
+      ],
+    });
+  };
+
   return (
     <div className="wt">
       <Link to={backTo} className="wt-back">
@@ -119,6 +194,7 @@ export default function VideoWatch({ content, user, isMuted, busyMute, onToggleM
             next={next}
             onPlayNext={goNext}
             autoPlay={autoPlay}
+            onContextMenu={openVideoMenu}
           />
 
           <header className="wt-head">
@@ -215,6 +291,8 @@ export default function VideoWatch({ content, user, isMuted, busyMute, onToggleM
           />
         </aside>
       </div>
+
+      <ContextMenu menu={menu} onClose={closeMenu} />
     </div>
   );
 }

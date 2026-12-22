@@ -1,19 +1,35 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Clapperboard, FileText, Play, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Clapperboard,
+  Download,
+  ExternalLink,
+  FileText,
+  Link2,
+  Play,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { listCommunityLessons } from "../../api/content";
 import { msg } from "../../api/http";
+import { useToast } from "../../context/ToastContext";
+import { useContextMenu } from "../../hooks/useContextMenu";
+import { copyToClipboard } from "../../utils/clipboard";
+import { triggerDownload } from "../../utils/media";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
+import ContextMenu from "../ui/ContextMenu";
 import GlassCard from "../ui/GlassCard";
 import ContentCard from "./ContentCard";
 
-function LessonVideoRow({ item, currentUser, onDelete }) {
+function LessonVideoRow({ item, currentUser, onDelete, onContextMenu }) {
   const description = item.description?.trim();
   const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
   return (
-    <div className="lesson-video-row">
+    <div className="lesson-video-row" onContextMenu={onContextMenu}>
       <Link className="lesson-video-main" to={`/content/${item.id}`}>
         <span className="lesson-video-thumb">
           <video
@@ -62,6 +78,8 @@ export default function LessonsTab({
   deletedContentId,
 }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { menu, openMenu, closeMenu } = useContextMenu();
   const [state, setState] = useState({ key: "", lessons: null, error: "" });
   const key = JSON.stringify([communityId, refreshKey]);
 
@@ -88,6 +106,46 @@ export default function LessonsTab({
   const openResourceType = (type) =>
     navigate(`/communities/${communityId}?tab=lessons&lesson=${lessonId}&resource=${type}`);
 
+  const openVideoMenu = (event, item) => {
+    const canDelete = currentUser && (currentUser.role === "admin" || currentUser.id === item.author?.id);
+    const link = `${window.location.origin}/content/${item.id}`;
+    openMenu(event, {
+      title: item.title,
+      actions: [
+        { label: "Watch video", icon: Play, onSelect: () => navigate(`/content/${item.id}`) },
+        {
+          label: "Open in new tab",
+          icon: ExternalLink,
+          onSelect: () => window.open(link, "_blank", "noopener,noreferrer"),
+        },
+        {
+          label: "Copy video link",
+          icon: Link2,
+          onSelect: async () => {
+            try {
+              await copyToClipboard(link);
+              toast.ok("Video link copied");
+            } catch {
+              toast.err("Couldn't copy the link");
+            }
+          },
+        },
+        item.videoUrl && {
+          label: "Download video",
+          icon: Download,
+          onSelect: () => triggerDownload(item.videoUrl),
+        },
+        canDelete && onDelete && { divider: true },
+        canDelete && onDelete && {
+          label: "Delete video",
+          icon: Trash2,
+          danger: true,
+          onSelect: () => onDelete(item),
+        },
+      ],
+    });
+  };
+
   const renderItems = (items, emptyIcon, emptyTitle, emptyText) => {
     if (items === null) return <div className="skel lesson-resource-skel" />;
     if (!items.length) {
@@ -108,6 +166,7 @@ export default function LessonsTab({
               item={item}
               currentUser={currentUser}
               onDelete={onDelete}
+              onContextMenu={(event) => openVideoMenu(event, item)}
             />
           ) : (
             <ContentCard
@@ -128,6 +187,7 @@ export default function LessonsTab({
   if (selected) {
     const resources = selected.resources.filter((item) => item.type === activeResourceType);
     return (
+      <>
       <section className="community-lessons lesson-detail">
         <button type="button" className="lesson-back" onClick={() => navigate(`/communities/${communityId}?tab=lessons`)}>
           <ArrowLeft size={16} /> All lessons
@@ -149,6 +209,8 @@ export default function LessonsTab({
           isTeacher ? "Add a resource from Create." : "Your teacher has not added this resource yet.",
         )}
       </section>
+      <ContextMenu menu={menu} onClose={closeMenu} />
+      </>
     );
   }
 

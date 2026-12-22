@@ -478,6 +478,54 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
   color: var(--coral);
 }
 .content-note-link b { flex: 1; }
+.content-note-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--field-edge);
+  border-radius: 16px;
+  background: var(--field);
+}
+.content-note-file-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--coral) 24%, var(--field));
+  color: var(--coral);
+}
+.content-note-file-copy { flex: 1; min-width: 140px; display: grid; gap: 2px; }
+.content-note-file-copy small { color: var(--ink-3); font-size: 0.78rem; font-weight: 700; }
+.content-note-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.content-note-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--field-edge);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.content-note-btn:hover { border-color: var(--a); transform: translateY(-1px); }
+.content-note-btn.primary {
+  border: 0;
+  background: linear-gradient(135deg, var(--a), var(--a2, var(--a)));
+  color: var(--btn-ink, #14203f);
+}
+.content-note-btn.icon { width: 36px; padding: 0; justify-content: center; }
 .content-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; min-height: 26px; flex-wrap: wrap; }
 .content-card-actions .soft { font-size: 0.85rem; }
 .content-card-buttons { display: flex; align-items: center; gap: 6px; margin-left: auto; }

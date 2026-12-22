@@ -90,7 +90,7 @@ export default function Communities() {
     <div className="community-page">
       <GlassCard className="panel community-heading">
         <div>
-          <span className="community-eyebrow"><Users size={15} /> Learn together</span>
+          <span className="community-eyebrow"><Users size={15} /> Learn and grow </span>
           <h1>Your <span className="hl">communities</span></h1>
           <p className="sub">Join a class with an invite code, or open one of your communities to see posts and lessons.</p>
         </div>

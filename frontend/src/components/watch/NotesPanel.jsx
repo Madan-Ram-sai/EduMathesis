@@ -1,13 +1,45 @@
 import { useState } from "react";
-import { Download, ExternalLink, Eye, FileText, NotebookPen } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText, Link2, NotebookPen } from "lucide-react";
+import { useToast } from "../../context/ToastContext";
+import { useContextMenu } from "../../hooks/useContextMenu";
+import { copyToClipboard } from "../../utils/clipboard";
+import { downloadUrl, triggerDownload } from "../../utils/media";
 import Avatar from "../ui/Avatar";
+import ContextMenu from "../ui/ContextMenu";
 import { fmtDate } from "../../utils/validate";
-import { downloadUrl } from "../../utils/media";
 import PdfPreview from "./PdfPreview";
 
 // PDF notes of the lesson this video belongs to.
 export default function NotesPanel({ notes, lessonTitle, loading, hasLesson, isTeacher }) {
+  const toast = useToast();
   const [open, setOpen] = useState(null);
+  const { menu, openMenu, closeMenu } = useContextMenu();
+
+  const copyNoteLink = async (note) => {
+    try {
+      await copyToClipboard(note.fileUrl);
+      toast.ok("PDF link copied");
+    } catch {
+      toast.err("Couldn't copy the link");
+    }
+  };
+
+  const openNoteMenu = (event, note) => {
+    openMenu(event, {
+      title: note.title,
+      actions: [
+        { label: "Preview note", icon: Eye, onSelect: () => setOpen(note) },
+        { label: "Download PDF", icon: Download, onSelect: () => triggerDownload(note.fileUrl) },
+        {
+          label: "Open in new tab",
+          icon: ExternalLink,
+          onSelect: () => window.open(note.fileUrl, "_blank", "noopener,noreferrer"),
+        },
+        { divider: true },
+        { label: "Copy PDF link", icon: Link2, onSelect: () => copyNoteLink(note) },
+      ],
+    });
+  };
 
   if (loading) return <div className="nt-list" aria-busy="true">{[0, 1].map((i) => <div key={i} className="nt-skel" />)}</div>;
 
@@ -32,7 +64,7 @@ export default function NotesPanel({ notes, lessonTitle, loading, hasLesson, isT
       </p>
       <ul className="nt-list">
         {notes.map((note) => (
-          <li key={note.id} className="nt-card">
+          <li key={note.id} className="nt-card" onContextMenu={(event) => openNoteMenu(event, note)}>
             <span className="nt-icon" aria-hidden="true"><FileText size={24} /><b>PDF</b></span>
             <div className="nt-copy">
               <h3>{note.title}</h3>
@@ -48,6 +80,7 @@ export default function NotesPanel({ notes, lessonTitle, loading, hasLesson, isT
         ))}
       </ul>
       <PdfPreview note={open} onClose={() => setOpen(null)} />
+      <ContextMenu menu={menu} onClose={closeMenu} />
     </div>
   );
 }

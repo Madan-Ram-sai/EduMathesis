@@ -6,7 +6,7 @@ const COUNTDOWN = 6; // seconds before the next lecture starts by itself
 
 // Video with a YouTube-style "Up next" countdown when it finishes.
 // Mount it with key={videoId} so the state resets for every video.
-export default function VideoPlayer({ src, poster, videoRef, next, onPlayNext, autoPlay = false }) {
+export default function VideoPlayer({ src, poster, videoRef, next, onPlayNext, autoPlay = false, onContextMenu }) {
   const [ended, setEnded] = useState(false);
   const [left, setLeft] = useState(COUNTDOWN);
   const [thumbBroken, setThumbBroken] = useState(false);
@@ -30,7 +30,7 @@ export default function VideoPlayer({ src, poster, videoRef, next, onPlayNext, a
   const c = 2 * Math.PI * r;
 
   return (
-    <div className="wt-player">
+    <div className="wt-player" onContextMenu={onContextMenu}>
       <video
         ref={videoRef}
         src={src}

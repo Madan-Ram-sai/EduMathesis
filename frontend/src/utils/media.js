@@ -12,6 +12,19 @@ export const videoThumb = (url, saved) => {
 export const downloadUrl = (url) =>
   url && url.includes("/upload/") && !url.includes("fl_attachment") ? url.replace("/upload/", "/upload/fl_attachment/") : url;
 
+// Start a file download from a click handler (menu item, button, ...).
+export const triggerDownload = (url) => {
+  if (!url) return;
+  const link = document.createElement("a");
+  link.href = downloadUrl(url);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.download = fileNameFromUrl(url) || "";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
 export const fileNameFromUrl = (url) => {
   try {
     return decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
