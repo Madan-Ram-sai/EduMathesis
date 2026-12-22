@@ -9,11 +9,19 @@ import {
   listMessagesService,
   markConversationReadService,
   respondToChatRequestService,
+  searchChatUsersService,
   sendChatRequestService,
   sendMessageService,
 } from "../services/chat.service.js";
 
-/*  Chat requests  */
+/* ---------- User discovery ---------- */
+
+export const searchChatUsers = asyncHandler(async (req, res) => {
+  const users = await searchChatUsersService(req.user, req.query);
+  return res.status(200).json(new ApiResponse(200, users, "OK"));
+});
+
+/* ---------- Chat requests ---------- */
 
 export const sendChatRequest = asyncHandler(async (req, res) => {
   const request = await sendChatRequestService(req.user, req.body ?? {});
