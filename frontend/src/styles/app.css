@@ -385,7 +385,8 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-composer > h2 { font-size: 1.7rem; margin-bottom: 12px; }
 .community-composer .form { gap: 10px; }
 .community-select-label { font-weight: 800; font-size: 0.85rem; }
-.community-select { min-height: 45px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--field-edge); background: var(--field); color: var(--ink); font-weight: 700; }
+.community-select { width: 160px; flex: none; }
+.community-select .ui-select-trigger { min-height: 45px; padding: 0 12px 0 14px; border-radius: 14px; border: 1px solid var(--field-edge); background: var(--field); color: var(--ink); font-weight: 700; }
 .community-form-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .community-form-footer small { color: var(--ink-3); font-size: 0.78rem; font-weight: 700; }
 .community-form-footer .btn { margin: 0; }
@@ -394,7 +395,7 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-file { min-height: 45px; padding: 10px 12px; position: relative; overflow: hidden; display: flex; align-items: center; border: 1px dashed var(--field-edge); border-radius: 14px; background: var(--field); color: var(--ink-2); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
 .community-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .community-feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.feed-filter { min-width: 135px; }
+.feed-filter { width: 150px; min-width: 135px; }
 .content-list { display: grid; gap: 14px; }
 .content-card { padding: 17px; border-radius: 24px; min-width: 0; }
 .content-card.clickable { cursor: pointer; transition: transform 0.18s; }
@@ -1283,7 +1284,8 @@ html[data-theme="dark"] .community-context-menu {
 .assign-setting-group { display: grid; gap: 8px; }
 .assign-setting-group > label,
 .assign-setting-label { font-size: 0.82rem; font-weight: 800; color: var(--ink-2); }
-.assign-side-select { width: 100%; height: 42px; }
+.assign-side-select { width: 100%; }
+.assign-side-select .ui-select-trigger { height: 42px; min-height: 42px; }
 .assign-static-pill {
   padding: 10px 13px;
   border-radius: 12px;

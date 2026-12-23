@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, ClipboardList, Clapperboard, FileText,
 import { useAuth } from "../../context/AuthContext";
 import { formatNotificationTime, getNotificationDestination, getNotificationDetails } from "../../utils/notifications";
 import Avatar from "../ui/Avatar";
+import Select from "../ui/Select";
 import { Chip, Empty, HomeMascot, SectionHead, ageOf, clock, firstName, greeting, plural, tintOf, useNow } from "./common";
 
 const DAY = 86400000;
@@ -206,9 +207,13 @@ export default function TeacherHome({ data }) {
               <b>Publish</b>
               <small>{stats.publishedThisWeek ? `${plural(stats.publishedThisWeek, "post")} from you this week` : "nothing posted this week yet"}</small>
             </span>
-            <select value={publishIn} onChange={(e) => setPublishIn(e.target.value)} aria-label="Community to publish in">
-              {communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <Select
+              className="hm-select"
+              value={publishIn}
+              onChange={setPublishIn}
+              aria-label="Community to publish in"
+              options={communities.map((c) => ({ value: c.id, label: c.name }))}
+            />
             <div className="stickers">
               <a href="#announce" className="st sun" onClick={go((id) => `/communities/${id}?tab=create&mode=announcement`)}><Megaphone size={20} />Announce</a>
               <a href="#video" className="st sky" onClick={go((id) => `/communities/${id}?tab=create&mode=video`)}><Clapperboard size={20} />Video</a>

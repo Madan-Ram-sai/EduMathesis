@@ -186,7 +186,12 @@ a.hm-bub:hover { transform: translateX(4px); }
 .hm-ask, .hm-publish { display: flex; align-items: center; gap: 14px; margin: 64px auto 0; max-width: 900px; padding: 12px 12px 12px 26px; border-radius: 999px; background: var(--card); border: 2.5px solid var(--edge); box-shadow: 7px 8px 0 var(--edge); }
 .hm-ask > span { flex: 1; min-width: 0; font: 700 1.7rem/1.05 var(--f-hand); color: var(--ink-3); }
 .hm-ask > span small { display: block; font: 700 0.78rem var(--f-ui); color: var(--ink-2); margin-top: 3px; }
-.hm-ask select, .hm-publish select { padding: 9px 14px; border-radius: 999px; border: 0; background: var(--lilac); color: var(--on); font: 800 0.9rem var(--f-ui); max-width: 200px; cursor: pointer; }
+.hm-ask .ui-select, .hm-publish .ui-select { width: 190px; max-width: 200px; flex: none; }
+.hm-ask .ui-select-trigger, .hm-publish .ui-select-trigger { min-height: 36px; padding: 8px 12px 8px 14px; border-radius: 999px; border: 0; background: var(--lilac); color: var(--on); font: 800 0.9rem var(--f-ui); box-shadow: 0 1px 0 var(--hi) inset; }
+.hm-ask .ui-select-trigger:hover:not(:disabled), .hm-publish .ui-select-trigger:hover:not(:disabled) { border: 0; background: var(--lilac); filter: brightness(1.04); }
+.hm-ask .ui-select.open .ui-select-trigger, .hm-ask .ui-select-trigger:focus-visible,
+.hm-publish .ui-select.open .ui-select-trigger, .hm-publish .ui-select-trigger:focus-visible { border: 0; background: var(--lilac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 50%, transparent); }
+.hm-ask .ui-select-chevron, .hm-publish .ui-select-chevron { color: var(--on); }
 
 /* ================= TEACHER ================= */
 .hm-desk { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 44px; align-items: start; }

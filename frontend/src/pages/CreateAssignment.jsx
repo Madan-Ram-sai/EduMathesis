@@ -27,6 +27,7 @@ import Alert from "../components/ui/Alert";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import RichEditor from "../components/ui/RichEditor";
 import DateTimePicker from "../components/ui/DateTimePicker";
+import Select from "../components/ui/Select";
 
 const STARTER = `## Objective
 Describe what students should learn or build.
@@ -570,19 +571,14 @@ export default function CreateAssignment() {
               <div className="assign-setting-group">
                 <label htmlFor="assign-community-select">For</label>
                 {communities.length > 1 ? (
-                  <select
+                  <Select
                     id="assign-community-select"
                     className="community-select assign-side-select"
                     value={targetCommunityId}
-                    onChange={(e) => setTargetCommunityId(e.target.value)}
+                    onChange={setTargetCommunityId}
                     disabled={submitting}
-                  >
-                    {communities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={communities.map((c) => ({ value: c.id, label: c.name }))}
+                  />
                 ) : (
                   <div className="assign-static-pill">{activeCommunityName}</div>
                 )}

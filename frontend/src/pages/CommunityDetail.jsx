@@ -31,6 +31,20 @@ import LessonsTab from "../components/community/LessonsTab";
 import CreateStudio from "../components/community/CreateStudio";
 import CommunityContextMenu from "../components/community/CommunityContextMenu";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
+import Select from "../components/ui/Select";
+
+const FEED_FILTERS = [
+  { value: "", label: "All content" },
+  { value: "post", label: "Posts" },
+  { value: "assignment", label: "Assignments" },
+];
+
+const MEMBER_ROLES = [
+  { value: "", label: "All roles" },
+  { value: "student", label: "Students" },
+  { value: "teacher", label: "Teachers" },
+  { value: "admin", label: "Admins" },
+];
 
 const PAGE_SIZE = 20;
 const MEMBER_PAGE_SIZE = 12;
@@ -403,11 +417,13 @@ export default function CommunityDetail() {
             {feedError && <Alert>{feedError}</Alert>}
             <div className="community-feed-heading">
               <h2>Community feed</h2>
-              <select aria-label="Filter feed" className="community-select feed-filter" value={feedType} onChange={(e) => setFeedType(e.target.value)}>
-                <option value="">All content</option>
-                <option value="post">Posts</option>
-                <option value="assignment">Assignments</option>
-              </select>
+              <Select
+                aria-label="Filter feed"
+                className="community-select feed-filter"
+                value={feedType}
+                onChange={setFeedType}
+                options={FEED_FILTERS}
+              />
             </div>
 
             {feed === null && feedLoading ? (
@@ -511,12 +527,13 @@ export default function CommunityDetail() {
             </div>
             <form className="community-search" onSubmit={(event) => { event.preventDefault(); setMemberPage(1); setMemberQuery(memberSearch.trim()); }}>
               <Field label="Search members" value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} placeholder="Search by name" />
-              <select aria-label="Filter by role" className="community-select" value={memberRole} onChange={(e) => { setMemberPage(1); setMemberRole(e.target.value); }}>
-                <option value="">All roles</option>
-                <option value="student">Students</option>
-                <option value="teacher">Teachers</option>
-                <option value="admin">Admins</option>
-              </select>
+              <Select
+                aria-label="Filter by role"
+                className="community-select"
+                value={memberRole}
+                onChange={(value) => { setMemberPage(1); setMemberRole(value); }}
+                options={MEMBER_ROLES}
+              />
               <Button type="submit" className="sm" variant="ghost">Search</Button>
             </form>
           </GlassCard>

@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, Play, Plus } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/useNotifications";
 import { formatNotificationTime, getNotificationDestination, getNotificationDetails } from "../../utils/notifications";
+import Select from "../ui/Select";
 import {
   Chip, Empty, HomeMascot, SectionHead, clock, countdown, dayName, firstName, greeting, plural, sameDay,
   shortDate, startOfDay, tintOf, useNow,
@@ -289,9 +290,13 @@ export default function StudentHome({ data }) {
             Stuck on something? Ask your teachers a doubt…
             {data.openDoubts > 0 && <small>{plural(data.openDoubts, "doubt")} still waiting for a reply</small>}
           </span>
-          <select value={askIn} onChange={(e) => setAskIn(e.target.value)} aria-label="Community for your doubt">
-            {data.communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <Select
+            className="hm-select"
+            value={askIn}
+            onChange={setAskIn}
+            aria-label="Community for your doubt"
+            options={data.communities.map((c) => ({ value: c.id, label: c.name }))}
+          />
           <button type="submit" className="hm-btn dark">Ask <ArrowUpRight size={16} /></button>
         </form>
       )}

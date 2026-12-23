@@ -5,6 +5,7 @@ import { createCommunityVideo, getVideoUploadSignature, uploadVideoToCloudinary 
 import { msg } from "../../api/http";
 import { useToast } from "../../context/ToastContext";
 import Alert from "../ui/Alert";
+import Select from "../ui/Select";
 import celebrate from "./celebrate";
 
 const fmtSize = (b) => (b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : b < 1073741824 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1073741824).toFixed(2)} GB`);
@@ -207,10 +208,19 @@ export default function VideoComposer({ community, lessons, lessonId, setLessonI
         <div className="glass cs-card cs-details">
           <div className="cs-field">
             <label htmlFor="cs-video-lesson">Lesson <span aria-hidden="true">*</span></label>
-            <select id="cs-video-lesson" value={lessonId} onChange={(event) => setLessonId(event.target.value)} disabled={busy || !lessons.length} required>
-              <option value="">Choose a lesson</option>
-              {lessons.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.position}. {lesson.title}</option>)}
-            </select>
+            <Select
+              id="cs-video-lesson"
+              value={lessonId}
+              onChange={setLessonId}
+              disabled={busy || !lessons.length}
+              options={[
+                { value: "", label: "Choose a lesson", muted: true },
+                ...lessons.map((lesson) => ({
+                  value: lesson.id,
+                  label: `${lesson.position}. ${lesson.title}`,
+                })),
+              ]}
+            />
             {!lessons.length && <small>No lessons yet — create one in the New lesson tile.</small>}
           </div>
           <div className="cs-field">

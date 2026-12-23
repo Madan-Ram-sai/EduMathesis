@@ -5,6 +5,7 @@ import { createCommunityNote, getNoteUploadSignature, uploadFileToCloudinary } f
 import { msg } from "../../api/http";
 import { useToast } from "../../context/ToastContext";
 import Alert from "../ui/Alert";
+import Select from "../ui/Select";
 import celebrate from "./celebrate";
 
 const STEPS = ["Choose PDF", "Add details", "Publish"];
@@ -186,18 +187,36 @@ export default function NoteComposer({ community, lessons, lessonId, setLessonId
           <div className="glass cs-card cs-details">
             <div className="cs-field">
               <label htmlFor="cs-note-lesson">Lesson <span aria-hidden="true">*</span></label>
-              <select id="cs-note-lesson" value={lessonId} onChange={(event) => setLessonId(event.target.value)} disabled={busy || !lessons.length} required>
-                <option value="">Choose a lesson</option>
-                {lessons.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.position}. {lesson.title}</option>)}
-              </select>
+              <Select
+                id="cs-note-lesson"
+                value={lessonId}
+                onChange={setLessonId}
+                disabled={busy || !lessons.length}
+                options={[
+                  { value: "", label: "Choose a lesson", muted: true },
+                  ...lessons.map((lesson) => ({
+                    value: lesson.id,
+                    label: `${lesson.position}. ${lesson.title}`,
+                  })),
+                ]}
+              />
               {!lessons.length && <small>No lessons yet — create one in the New lesson tile.</small>}
             </div>
             <div className="cs-field">
               <label htmlFor="cs-note-video">Video <span aria-hidden="true">*</span></label>
-              <select id="cs-note-video" value={effectiveVideoId} onChange={(event) => setVideoId(event.target.value)} disabled={busy || !lessonVideos.length} required>
-                <option value="">Choose the video this PDF belongs to</option>
-                {lessonVideos.map((video) => <option key={video.id} value={video.id}>{video.title}</option>)}
-              </select>
+              <Select
+                id="cs-note-video"
+                value={effectiveVideoId}
+                onChange={setVideoId}
+                disabled={busy || !lessonVideos.length}
+                options={[
+                  { value: "", label: "Choose the video this PDF belongs to", muted: true },
+                  ...lessonVideos.map((video) => ({
+                    value: video.id,
+                    label: video.title,
+                  })),
+                ]}
+              />
               {!lessonVideos.length && <small>Add a video to this lesson before uploading its PDF.</small>}
             </div>
             <div className="cs-field">
