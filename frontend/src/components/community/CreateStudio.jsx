@@ -44,9 +44,10 @@ const MODES = [
   },
 ];
 
-export default function CreateStudio({ community, user, isTeacher, onPublished }) {
+export default function CreateStudio({ community, user, isTeacher, onPublished, initialMode }) {
   const modes = MODES.filter((m) => !m.teacher || isTeacher);
-  const [key, setKey] = useState("general");
+  // `initialMode` lets the home page open straight to "video", "note", "announcement"…
+  const [key, setKey] = useState(() => (modes.some((m) => m.key === initialMode) ? initialMode : "general"));
   const [postBody, setPostBody] = useState(""); // kept when switching between post types
   const [lessons, setLessons] = useState([]);
   const [lessonId, setLessonId] = useState("");

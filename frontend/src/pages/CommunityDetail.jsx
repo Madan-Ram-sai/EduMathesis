@@ -474,7 +474,7 @@ export default function CommunityDetail() {
           </aside>
         </div>
       ) : activeTab === "create" && canWrite ? (
-        <CreateStudio community={community} user={user} isTeacher={isTeacher} onPublished={handlePublished} />
+        <CreateStudio community={community} user={user} isTeacher={isTeacher} onPublished={handlePublished} initialMode={searchParams.get("mode")} />
         ) : activeTab === "lessons" ? (
           <LessonsTab
             communityId={id}
