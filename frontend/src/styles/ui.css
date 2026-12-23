@@ -224,3 +224,67 @@ html[data-theme="dark"] .confirm-dialog {
   color: var(--btn-ink);
 }
 .confirm-dialog-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ============ custom select ============ */
+.ui-select { position: relative; display: inline-flex; flex-direction: column; min-width: 0; width: 100%; }
+.ui-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 45px; padding: 0 12px 0 14px;
+  border-radius: 14px; border: 1.5px solid var(--field-edge);
+  background: var(--field); color: var(--ink);
+  font: 700 0.93rem/1.2 var(--f-ui); text-align: left;
+  box-shadow: 0 1px 0 var(--hi) inset;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+  cursor: pointer;
+}
+.ui-select-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--a) 55%, var(--field-edge));
+  background: color-mix(in srgb, var(--a) 8%, var(--field));
+}
+.ui-select.open .ui-select-trigger,
+.ui-select-trigger:focus-visible {
+  outline: none; border-color: var(--a);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 25%, transparent), 0 1px 0 var(--hi) inset;
+}
+.ui-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+.ui-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-value.muted { color: var(--ink-3); font-weight: 600; }
+.ui-select-chevron { flex: none; color: var(--ink-2); transition: transform 0.2s ease, color 0.2s; }
+.ui-select.open .ui-select-chevron { transform: rotate(180deg); color: var(--ink); }
+
+.ui-select-menu {
+  position: fixed; z-index: 1600;
+  display: grid; gap: 2px; padding: 6px;
+  overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 18px; border: 1px solid var(--glass-edge);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--a) 14%, var(--bg)), var(--bg) 62%);
+  color: var(--ink);
+  box-shadow: 0 26px 54px -18px rgba(20, 30, 60, 0.45), 0 1px 0 var(--hi) inset;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  transform-origin: top;
+}
+[data-theme="dark"] .ui-select-menu {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--a) 16%, #23252a), #23252a 65%);
+  border-color: #45474b;
+  box-shadow: 0 24px 50px -14px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+.ui-select-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink);
+  font: 700 0.93rem/1.25 var(--f-ui); text-align: left;
+  cursor: pointer; transition: background 0.14s, color 0.14s;
+}
+.ui-select-option span { min-width: 0; overflow-wrap: anywhere; }
+.ui-select-option svg { flex: none; }
+.ui-select-option:hover, .ui-select-option.active {
+  background: color-mix(in srgb, var(--a) 22%, var(--field));
+  color: var(--ink);
+}
+.ui-select-option.selected {
+  background: linear-gradient(135deg, var(--a), var(--a2, var(--a)));
+  color: var(--navy);
+}
+.ui-select-option.muted:not(.selected) { color: var(--ink-3); font-weight: 600; }
+.ui-select-option:disabled { opacity: 0.5; cursor: not-allowed; }
