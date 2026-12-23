@@ -898,7 +898,15 @@ html[data-theme="dark"] .community-context-menu {
 .assignment-grade-result { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--field-edge); font-size: 0.9rem; }
 .assignment-grade-result p { color: var(--ink-2); margin: 0; }
 .assignment-submit-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.assignment-file-input { flex: 1 1 220px; margin: 0; }
+.assignment-file-input { flex: 1 1 220px; margin: 0; gap: 11px; min-height: 56px; padding: 10px 14px; border-style: dashed; border-width: 1.5px; transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s; }
+.assignment-file-input:hover { border-color: color-mix(in srgb, var(--a) 55%, var(--field-edge)); background: color-mix(in srgb, var(--a) 7%, var(--field)); }
+.assignment-file-input.drag-over { border-color: var(--a); border-style: solid; background: color-mix(in srgb, var(--a) 16%, var(--field)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 22%, transparent); transform: translateY(-1px); }
+.assignment-file-input.has-file { border-style: solid; border-color: color-mix(in srgb, var(--a) 45%, var(--field-edge)); color: var(--ink); }
+.assignment-drop-icon { flex: none; width: 36px; height: 36px; padding: 9px; border-radius: 12px; background: color-mix(in srgb, var(--a) 22%, var(--field)); color: var(--ink); transition: background 0.18s, color 0.18s, transform 0.18s; }
+.assignment-file-input.drag-over .assignment-drop-icon { background: var(--a); color: var(--navy); transform: translateY(-2px); }
+.assignment-drop-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.assignment-drop-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 0.9rem; font-weight: 800; }
+.assignment-drop-copy small { color: var(--ink-2); font-size: 0.76rem; font-weight: 600; line-height: 1.25; }
 .assignment-submissions-panel { margin-top: 14px; padding: 14px; border-radius: 18px; border: 1px solid var(--field-edge); background: var(--field); display: grid; gap: 12px; }
 .assignment-submissions-head h4 { display: flex; align-items: center; gap: 7px; font-size: 0.96rem; }
 .assignment-submission-list { display: grid; gap: 10px; }

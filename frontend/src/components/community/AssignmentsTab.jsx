@@ -64,6 +64,7 @@ export function AssignmentCard({
   const toast = useToast();
   const fileRef = useRef(null);
   const [file, setFile] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [submitError, setSubmitError] = useState("");
@@ -103,6 +104,37 @@ export function AssignmentCard({
     });
     return () => cancelAnimationFrame(frame);
   }, [highlighted]);
+
+  const draggingFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
+
+  const handleDragEnter = (event) => {
+    if (submitting || !draggingFiles(event)) return;
+    event.preventDefault();
+    setDragActive(true);
+  };
+
+  const handleDragOver = (event) => {
+    if (submitting || !draggingFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    if (!dragActive) setDragActive(true);
+  };
+
+  const handleDragLeave = (event) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setDragActive(false);
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setDragActive(false);
+    if (submitting) return;
+    const dropped = event.dataTransfer?.files?.[0];
+    if (!dropped) return;
+    setFile(dropped);
+    setSubmitError("");
+    if (fileRef.current) fileRef.current.value = "";
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -259,9 +291,27 @@ export function AssignmentCard({
           ) : (
             <form className="assignment-submit-form" onSubmit={handleSubmit}>
               {submitError && <Alert>{submitError}</Alert>}
-              <div className="assignment-submit-row">
-                <label className="community-file assignment-file-input">
-                  <span>{file?.name || "Upload your work (PDF, image, doc…)"}</span>
+              <div
+                className="assignment-submit-row"
+                onDragEnter={handleDragEnter}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <label
+                  className={`community-file assignment-file-input ${dragActive ? "drag-over" : ""} ${file ? "has-file" : ""}`.trim()}
+                >
+                  <Upload size={17} aria-hidden="true" className="assignment-drop-icon" />
+                  <span className="assignment-drop-copy">
+                    <b>
+                      {file?.name || (dragActive ? "Drop your file to attach" : "Upload your work")}
+                    </b>
+                    <small>
+                      {file
+                        ? "Click or drop another file to replace it"
+                        : "Drag & drop here, or click to browse (PDF, image, doc…)"}
+                    </small>
+                  </span>
                   <input
                     ref={fileRef}
                     type="file"
@@ -270,7 +320,6 @@ export function AssignmentCard({
                       setSubmitError("");
                     }}
                     disabled={submitting}
-                    required
                   />
                 </label>
                 <Button
