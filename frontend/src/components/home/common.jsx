@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Mascot from "../mascot/Mascot";
+import AvatarWave from "../ui/AvatarWave";
 import { useTeacher } from "../../context/TeacherContext";
 import "../../styles/home.css";
 
@@ -117,7 +118,7 @@ export function Chip({ tone = "sky", badge, to, children }) {
 export function HomeMascot({ mood = "happy", say }) {
   const { teacher } = useTeacher();
   return (
-    <div className={`hm-mascot ${mood}`}>
+    <AvatarWave className={`hm-mascot ${mood}`}>
       <div className="hm-halo" aria-hidden="true" />
       <div className="hm-mascot-art"><Mascot id={teacher} /></div>
       {say && <p className="hm-say" role="status">{say}</p>}
@@ -130,7 +131,7 @@ export function HomeMascot({ mood = "happy", say }) {
       )}
       {mood === "sleepy" && <span className="hm-zzz" aria-hidden="true">z<small>z</small><b>z</b></span>}
       {mood === "worry" && <span className="hm-sweat" aria-hidden="true" />}
-    </div>
+    </AvatarWave>
   );
 }
 

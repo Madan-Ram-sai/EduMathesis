@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, ClipboardList, Clapperboard, FileText,
 import { useAuth } from "../../context/AuthContext";
 import { formatNotificationTime, getNotificationDestination, getNotificationDetails } from "../../utils/notifications";
 import Avatar from "../ui/Avatar";
+import AvatarWave from "../ui/AvatarWave";
 import Select from "../ui/Select";
 import { Chip, Empty, HomeMascot, SectionHead, ageOf, clock, firstName, greeting, plural, tintOf, useNow } from "./common";
 
@@ -108,7 +109,7 @@ export default function TeacherHome({ data }) {
                 </ul>
               </div>
 
-              <div className="hm-doubts">
+              <AvatarWave className="hm-doubts">
                 <h3>Doubts waiting <span>{doubts.total}</span></h3>
                 {doubts.items.map((d) => {
                   const waited = now - new Date(d.createdAt);
@@ -128,7 +129,7 @@ export default function TeacherHome({ data }) {
                 })}
                 {doubts.total > doubts.items.length && <p className="hm-more-line">+{doubts.total - doubts.items.length} more in your communities</p>}
                 {!doubts.total && <Empty title="No unanswered doubts" tone="lilac">Students' questions land here until a teacher replies.</Empty>}
-              </div>
+              </AvatarWave>
             </div>
           </section>
 

@@ -6,6 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import { msg } from "../../api/http";
 import { reviewTeacherRequest } from "../../api/auth";
 import Avatar from "../ui/Avatar";
+import AvatarWave from "../ui/AvatarWave";
 import { Chip, Empty, HomeMascot, SectionHead, ageOf, firstName, greeting, plural, shortDate, tintOf, useNow } from "./common";
 
 const FLAGS = { "no-teacher": "No teacher", "no-students": "No students", quiet: "Quiet for 2+ weeks" };
@@ -106,7 +107,7 @@ export default function AdminHome({ data }) {
         <div>
           <SectionHead title="Waiting for your decision" note={pending ? "approve or decline" : "all clear"} to="/admin?section=requests" more="All requests" />
           {requests.length ? (
-            <div className="hm-badges">
+            <AvatarWave className="hm-badges">
               {requests.map((r, i) => (
                 <article key={r.id} className="hm-id" style={{ "--rot": `${i % 2 ? 1.6 : -1.6}deg` }}>
                   <i className="lanyard" />
@@ -121,7 +122,7 @@ export default function AdminHome({ data }) {
                 </article>
               ))}
               {pending > requests.length && <Link to="/admin?section=requests" className="hm-more-line">+{pending - requests.length} more waiting →</Link>}
-            </div>
+            </AvatarWave>
           ) : (
             <Empty title="No teacher requests waiting" tone="mint">When a student asks to become a teacher, their badge shows up here.</Empty>
           )}
@@ -157,7 +158,7 @@ export default function AdminHome({ data }) {
 
         <div>
           <SectionHead title="New faces" note="latest sign-ups" />
-          <ul className="hm-faces">
+          <AvatarWave as="ul" className="hm-faces">
             {latestUsers.map((u) => (
               <li key={u.id}>
                 <Avatar user={u} size={36} />
@@ -165,7 +166,7 @@ export default function AdminHome({ data }) {
                 <span className={`role ${u.role}`}>{u.role}</span>
               </li>
             ))}
-          </ul>
+          </AvatarWave>
           {reviews.length > 0 && (
             <>
               <SectionHead title="Recent decisions" />
