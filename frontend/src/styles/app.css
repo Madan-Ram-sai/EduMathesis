@@ -166,6 +166,17 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .teacher-choice strong { font-size: 1.05rem; }
 .teacher-choice small { color: var(--ink-2); line-height: 1.35; }
 .mascot { position: relative; display: block; width: 100%; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mascot-wave {
+  transform: translateY(calc(var(--wave, 0) * -14px)) scale(calc(1 + var(--wave, 0) * 0.07)) rotate(calc(var(--wave, 0) * -3deg));
+  transform-origin: 50% 100%;
+  transition: transform 0.38s cubic-bezier(0.2, 0.85, 0.3, 1.25);
+}
+@media (hover: hover) {
+  .mascot:hover .mascot-wave { --wave: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-wave { transform: none !important; }
+}
 .mascot-say { position: absolute; left: -4%; top: 0; padding: 4px 12px; border-radius: 14px 14px 14px 4px; background: var(--a); color: var(--navy); font-weight: 800; box-shadow: 0 4px 10px var(--glass-shadow); }
 .arm { transform-box: fill-box; transform-origin: 100% 100%; animation: tutor-wave 3.4s ease-in-out infinite; }
 .teacher-choice:hover .arm { animation: tutor-wave-fast 0.6s ease-in-out infinite; }
@@ -364,6 +375,8 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .community-card > p { color: var(--ink-2); margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .community-card-meta { display: flex; justify-content: space-between; gap: 7px; margin-top: auto; padding-top: 15px; color: var(--ink-3); font-size: 0.78rem; font-weight: 700; }
 .community-card-link { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink); font-weight: 800; }
+.community-card-link svg { transition: transform 0.28s cubic-bezier(0.2, 0.75, 0.2, 1); }
+.community-card:hover .community-card-link svg { transform: translateX(5px); }
 .community-back { display: inline-flex; align-items: center; gap: 7px; width: fit-content; color: var(--ink-2); text-decoration: none; font-weight: 800; }
 .community-back:hover { color: var(--ink); }
 .community-detail-heading { padding: clamp(19px, 2.6vw, 29px); display: flex; justify-content: space-between; align-items: flex-start; gap: 17px; }

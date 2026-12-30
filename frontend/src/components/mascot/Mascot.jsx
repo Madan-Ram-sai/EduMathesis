@@ -64,9 +64,11 @@ export default function Mascot({ id = "pi", className = "" }) {
     >
       <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}>
         <motion.div animate={controls}>
-          <svg viewBox="-50 10 260 240" role="img" aria-label={`${character.name}, your teacher`}>
-            <character.Art look={look} shy={false} />
-          </svg>
+          <div className="mascot-wave">
+            <svg viewBox="-50 10 260 240" role="img" aria-label={`${character.name}, your teacher`}>
+              <character.Art look={look} shy={false} />
+            </svg>
+          </div>
         </motion.div>
       </motion.div>
       <AnimatePresence>
