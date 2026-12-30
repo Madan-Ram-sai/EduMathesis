@@ -6,6 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import GlassCard from "../components/ui/GlassCard";
 import Avatar from "../components/ui/Avatar";
+import AvatarWave from "../components/ui/AvatarWave";
+import SkeletonCard from "../components/ui/Skeleton";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
@@ -67,7 +69,7 @@ export default function Teachers({ adminMode = false }) {
       {err && <Alert>{err}</Alert>}
 
       {currentList === null ? (
-        <div className="grid">{[0, 1, 2].map((i) => <div key={i} className="skel" />)}</div>
+        <div className="grid">{[0, 1, 2].map((i) => <SkeletonCard key={i} variant="person" />)}</div>
       ) : currentList.length === 0 ? (
         <GlassCard className="empty">
           <Users size={36} />
@@ -75,11 +77,15 @@ export default function Teachers({ adminMode = false }) {
           <p>{q ? "Try a different name or username." : "Teachers will appear here once admins approve them."}</p>
         </GlassCard>
       ) : (
-        <div className="grid">
-          {currentList.map((t) => (
-            <GlassCard key={t.id} className="person">
-              <Avatar user={t} size={54} />
-              <div className="who">
+        <AvatarWave className="grid">
+          {currentList.map((t, index) => (
+            <GlassCard
+              key={t.id}
+              className="person reveal-card"
+              style={{ "--reveal-delay": `${Math.min(index, 8) * 80}ms` }}
+            >
+              <Avatar user={t} size={54} className="reveal-media" />
+              <div className="who reveal-copy">
                 <b>{t.name} <span className={`role ${t.role}`}>{t.role}</span></b>
                 {t.username && <small>@{t.username}</small>}
                 {t.bio && <p>{t.bio}</p>}
@@ -99,7 +105,7 @@ export default function Teachers({ adminMode = false }) {
               )}
             </GlassCard>
           ))}
-        </div>
+        </AvatarWave>
       )}
 
       <ConfirmDialog

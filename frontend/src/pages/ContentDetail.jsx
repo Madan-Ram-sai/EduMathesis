@@ -5,6 +5,7 @@ import { deleteCommunityVideo, deleteContent, getContent } from "../api/content"
 import { listMutedContent, muteContent, unmuteContent } from "../api/notifications";
 import { msg } from "../api/http";
 import GlassCard from "../components/ui/GlassCard";
+import SkeletonCard from "../components/ui/Skeleton";
 import Alert from "../components/ui/Alert";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import ContentCard from "../components/community/ContentCard";
@@ -103,7 +104,7 @@ export default function ContentDetail() {
       </GlassCard>
     );
   }
-  if (!content) return <div className="skel" />;
+  if (!content) return <SkeletonCard variant="content" />;
 
   const shared = {
     content,

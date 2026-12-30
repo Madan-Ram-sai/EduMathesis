@@ -13,6 +13,8 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
+import AvatarWave from "../components/ui/AvatarWave";
+import SkeletonCard from "../components/ui/Skeleton";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 const MEMBER_PAGE_SIZE = 15;
@@ -148,16 +150,20 @@ function CommunityManagement() {
         </div>
         {loadError && <Alert>{loadError}</Alert>}
         {communities === null ? (
-          <div className="grid"><div className="skel" /><div className="skel" /></div>
+          <div className="admin-community-items">{[0, 1].map((item) => <SkeletonCard key={item} />)}</div>
         ) : communities.length ? (
           <div className="admin-community-items">
-            {communities.map((community) => (
-              <GlassCard className="admin-community-row" key={community.id}>
-                <div className="admin-community-info">
+            {communities.map((community, index) => (
+              <GlassCard
+                className="admin-community-row reveal-card"
+                key={community.id}
+                style={{ "--reveal-delay": `${Math.min(index, 8) * 70}ms` }}
+              >
+                <div className="admin-community-info reveal-copy">
                   <h3>{community.name}</h3>
                   <p>{community.memberCount} {community.memberCount === 1 ? "member" : "members"} · Created {fmtDate(community.createdAt)}</p>
                 </div>
-                <div className="admin-community-actions">
+                <div className="admin-community-actions reveal-copy">
                   <Button className="sm" variant="ghost" onClick={() => navigate(`/admin/communities/${community.id}/members`)}>
                     Manage members
                   </Button>
@@ -587,16 +593,17 @@ function CommunityMembersPage({ communityId }) {
         {actionError && <Alert>{actionError}</Alert>}
         {currentMembersState?.error && <Alert>{currentMembersState.error}</Alert>}
         {!currentMembersState ? (
-          <div className="grid"><div className="skel" /><div className="skel" /></div>
+          <div className="grid">{[0, 1, 2].map((item) => <SkeletonCard key={item} variant="person" />)}</div>
         ) : visibleMembers.length ? (
           <>
-            <div className="admin-member-cards">
-              {visibleMembers.map((member) => {
+            <AvatarWave className="admin-member-cards">
+              {visibleMembers.map((member, index) => {
                 const isSelected = selectedIds.has(member.id);
                 return (
                   <GlassCard
-                    className={`admin-member-card ${isSelected ? "selected" : ""}`}
+                    className={`admin-member-card reveal-card ${isSelected ? "selected" : ""}`}
                     key={member.id}
+                    style={{ "--reveal-delay": `${Math.min(index, 8) * 60}ms` }}
                     tabIndex={0}
                     onClick={(event) => handleCardClick(event, member)}
                     onContextMenu={(event) => openMemberContextMenu(event, member)}
@@ -618,8 +625,8 @@ function CommunityMembersPage({ communityId }) {
                         />
                       </label>
                     )}
-                    <Avatar user={member} size={48} />
-                    <div className="who">
+                    <Avatar user={member} size={48} className="reveal-media" />
+                    <div className="who reveal-copy">
                       <b>{member.name} <span className={`role ${member.role}`}>{member.role}</span></b>
                       <small>@{member.username}</small>
                       <small>Joined {fmtDate(member.joinedAt)}</small>
@@ -637,7 +644,7 @@ function CommunityMembersPage({ communityId }) {
                   </GlassCard>
                 );
               })}
-            </div>
+            </AvatarWave>
             {members.total > MEMBER_PAGE_SIZE && (
               <div className="community-pagination">
                 <Button className="sm" variant="ghost" disabled={memberPage <= 1} onClick={() => setMemberPage((page) => page - 1)}>Previous</Button>

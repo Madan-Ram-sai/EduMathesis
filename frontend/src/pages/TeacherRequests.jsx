@@ -7,6 +7,7 @@ import { useToast } from "../context/ToastContext";
 import { fmtDate } from "../utils/validate";
 import GlassCard from "../components/ui/GlassCard";
 import Avatar from "../components/ui/Avatar";
+import SkeletonCard from "../components/ui/Skeleton";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 
@@ -54,7 +55,7 @@ export default function TeacherRequests() {
       {err && <Alert>{err}</Alert>}
 
       {list === null ? (
-        <div className="grid">{[0, 1, 2].map((i) => <div key={i} className="skel" />)}</div>
+        <div className="grid">{[0, 1, 2].map((i) => <SkeletonCard key={i} variant="person" />)}</div>
       ) : (
         <div className="grid teacher-request-grid">
           <AnimatePresence initial={false}>

@@ -25,6 +25,8 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
+import AvatarWave from "../components/ui/AvatarWave";
+import SkeletonCard from "../components/ui/Skeleton";
 import ContentCard from "../components/community/ContentCard";
 import AssignmentsTab from "../components/community/AssignmentsTab";
 import LessonsTab from "../components/community/LessonsTab";
@@ -321,7 +323,7 @@ export default function CommunityDetail() {
   if (communityError) {
     return <GlassCard className="panel"><Alert>{communityError}</Alert><Link className="soft" to="/communities">Back to communities</Link></GlassCard>;
   }
-  if (!community) return <div className="skel" />;
+  if (!community) return <SkeletonCard variant="detail" />;
 
   return (
     <div className="community-shell">
@@ -427,14 +429,17 @@ export default function CommunityDetail() {
             </div>
 
             {feed === null && feedLoading ? (
-              <div className="grid"><div className="skel" /><div className="skel" /></div>
+              <div className="content-list">
+                {[0, 1].map((item) => <SkeletonCard key={item} variant="content" />)}
+              </div>
             ) : feed?.length ? (
               <>
                 <div className="content-list">
-                  {feed.map((item) => (
+                  {feed.map((item, index) => (
                     <ContentCard
                       key={item.id}
                       item={item}
+                      revealDelay={Math.min(index, 6) * 70}
                       currentUser={user}
                       onDelete={(contentItem) => setConfirmDeleteItem(contentItem)}
                       onUpdated={(updated) =>
@@ -539,21 +544,25 @@ export default function CommunityDetail() {
           </GlassCard>
           {membersError && <Alert>{membersError}</Alert>}
           {members === null && !membersError ? (
-            <div className="grid"><div className="skel" /><div className="skel" /></div>
+            <div className="grid">{[0, 1, 2].map((item) => <SkeletonCard key={item} variant="person" />)}</div>
           ) : members?.members.length ? (
             <>
-              <div className="grid">
-                {members.members.map((member) => (
-                  <GlassCard className="person" key={member.id}>
-                    <Avatar user={member} size={48} />
-                    <div className="who">
+              <AvatarWave className="grid">
+                {members.members.map((member, index) => (
+                  <GlassCard
+                    className="person reveal-card"
+                    key={member.id}
+                    style={{ "--reveal-delay": `${Math.min(index, 8) * 70}ms` }}
+                  >
+                    <Avatar user={member} size={48} className="reveal-media" />
+                    <div className="who reveal-copy">
                       <b>{member.name} <span className={`role ${member.role}`}>{member.role}</span></b>
                       <small>@{member.username}</small>
                       <small>Joined {fmtDate(member.joinedAt)}</small>
                     </div>
                   </GlassCard>
                 ))}
-              </div>
+              </AvatarWave>
               <div className="community-pagination">
                 <Button className="sm" variant="ghost" disabled={memberPage <= 1} onClick={() => setMemberPage((page) => page - 1)}>Previous</Button>
                 <span>Page {memberPage} of {Math.max(1, Math.ceil(members.total / members.limit))}</span>

@@ -37,6 +37,7 @@ export default function ContentCard({
   onToggleMute,
   onUpdated,
   notificationOnly = false,
+  revealDelay = 0,
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -58,7 +59,8 @@ export default function ContentCard({
     return (
       <GlassCard
         as="article"
-        className={`content-card content-notification ${showDetailsLink ? "clickable" : ""}`}
+        className={`content-card content-notification reveal-card ${showDetailsLink ? "clickable" : ""}`}
+        style={{ "--reveal-delay": `${revealDelay}ms` }}
         onClick={() => showDetailsLink && navigate(target)}
       >
         <div className="content-card-header">
@@ -221,7 +223,8 @@ export default function ContentCard({
     <>
       <GlassCard
         as="article"
-        className={`content-card content-${item.type} ${showDetailsLink ? "clickable" : ""}`}
+        className={`content-card content-${item.type} reveal-card ${showDetailsLink ? "clickable" : ""}`}
+        style={{ "--reveal-delay": `${revealDelay}ms` }}
         onClick={showDetailsLink ? handleCardClick : undefined}
         onContextMenu={
           isNote

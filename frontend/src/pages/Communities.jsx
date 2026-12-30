@@ -8,6 +8,7 @@ import { msg } from "../api/http";
 import { fmtDate } from "../utils/validate";
 import { useCommunityActions } from "../hooks/useCommunityActions";
 import GlassCard from "../components/ui/GlassCard";
+import SkeletonCard from "../components/ui/Skeleton";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
@@ -124,7 +125,7 @@ export default function Communities() {
       </div>
 
       {communities === null ? (
-        <div className="grid">{[0, 1, 2].map((item) => <div key={item} className="skel" />)}</div>
+        <div className="grid">{[0, 1, 2].map((item) => <SkeletonCard key={item} />)}</div>
       ) : currentList?.error ? null : communities.length === 0 ? (
         <GlassCard className="empty">
           <Users size={36} />
@@ -134,21 +135,22 @@ export default function Communities() {
         </GlassCard>
       ) : (
         <div className="grid">
-          {communities.map((community) => {
+          {communities.map((community, index) => {
             const isMuted = mutedCommunityIds.has(community.id);
             const unread = communityUnreadCounts[community.id] ?? 0;
             return (
               <GlassCard
                 as={Link}
                 to={`/communities/${community.id}`}
-                className="community-card"
+                className="community-card reveal-card"
                 key={community.id}
+                style={{ "--reveal-delay": `${Math.min(index, 8) * 80}ms` }}
                 onContextMenu={(event) => openContextMenu(event, community)}
                 onKeyDown={(event) => handleContextKeyDown(event, community)}
               >
                 <div className="community-card-top">
-                  <div className="community-card-icon"><Users size={22} /></div>
-                  <div className="community-card-status">
+                  <div className="community-card-icon reveal-media"><Users size={22} /></div>
+                  <div className="community-card-status reveal-copy">
                     {isMuted && (
                       <span className="community-muted-pill" title="Notifications muted">
                         <BellOff size={13} aria-hidden="true" /> Muted
@@ -165,13 +167,13 @@ export default function Communities() {
                     )}
                   </div>
                 </div>
-                <h3>{community.name}</h3>
-                <p>{community.description || "A place to learn and share together."}</p>
-                <div className="community-card-meta">
+                <h3 className="reveal-copy">{community.name}</h3>
+                <p className="reveal-copy">{community.description || "A place to learn and share together."}</p>
+                <div className="community-card-meta reveal-copy">
                   <span>{community.memberCount} {community.memberCount === 1 ? "member" : "members"}</span>
                   <span>Created {fmtDate(community.createdAt)}</span>
                 </div>
-                <span className="community-card-link">Open community <ArrowRight size={16} /></span>
+                <span className="community-card-link reveal-copy">Open community <ArrowRight size={16} /></span>
               </GlassCard>
             );
           })}
