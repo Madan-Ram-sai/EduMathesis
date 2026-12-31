@@ -202,22 +202,8 @@ html[data-theme="dark"]:has(.app-page) .app-page .glass {
 }
 @keyframes float { 50% { transform: translateY(-5px); } }
 
-/* avatar wave: individual hover pop + pointer-driven group wave via --wave (0..1) */
-.avatar {
-  --wave: 0;
-  border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; flex: none;
-  border: 2px solid rgba(255,255,255,.8);
-  transform: translateY(calc(var(--wave) * -16px)) scale(calc(1 + var(--wave) * 0.16)) rotate(calc(var(--wave) * -6deg));
-  transition: transform 0.38s cubic-bezier(0.2, 0.85, 0.3, 1.25), box-shadow 0.25s;
-  will-change: transform;
-}
+.avatar { border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; flex: none; border: 2px solid rgba(255,255,255,.8); }
 .avatar.fb { color: var(--navy); font-weight: 800; }
-@media (hover: hover) {
-  .avatar:hover { --wave: 1; box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--a) 70%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .avatar { transform: none !important; }
-}
 
 /* ============ skeleton reveal ============ */
 .skel-block {

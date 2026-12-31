@@ -6,7 +6,6 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import GlassCard from "../components/ui/GlassCard";
 import Avatar from "../components/ui/Avatar";
-import AvatarWave from "../components/ui/AvatarWave";
 import SkeletonCard from "../components/ui/Skeleton";
 import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
@@ -77,7 +76,7 @@ export default function Teachers({ adminMode = false }) {
           <p>{q ? "Try a different name or username." : "Teachers will appear here once admins approve them."}</p>
         </GlassCard>
       ) : (
-        <AvatarWave className="grid">
+        <div className="grid">
           {currentList.map((t, index) => (
             <GlassCard
               key={t.id}
@@ -105,7 +104,7 @@ export default function Teachers({ adminMode = false }) {
               )}
             </GlassCard>
           ))}
-        </AvatarWave>
+        </div>
       )}
 
       <ConfirmDialog

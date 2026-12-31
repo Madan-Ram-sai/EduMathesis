@@ -25,7 +25,6 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
-import AvatarWave from "../components/ui/AvatarWave";
 import SkeletonCard from "../components/ui/Skeleton";
 import ContentCard from "../components/community/ContentCard";
 import AssignmentsTab from "../components/community/AssignmentsTab";
@@ -547,7 +546,7 @@ export default function CommunityDetail() {
             <div className="grid">{[0, 1, 2].map((item) => <SkeletonCard key={item} variant="person" />)}</div>
           ) : members?.members.length ? (
             <>
-              <AvatarWave className="grid">
+              <div className="grid">
                 {members.members.map((member, index) => (
                   <GlassCard
                     className="person reveal-card"
@@ -562,7 +561,7 @@ export default function CommunityDetail() {
                     </div>
                   </GlassCard>
                 ))}
-              </AvatarWave>
+              </div>
               <div className="community-pagination">
                 <Button className="sm" variant="ghost" disabled={memberPage <= 1} onClick={() => setMemberPage((page) => page - 1)}>Previous</Button>
                 <span>Page {memberPage} of {Math.max(1, Math.ceil(members.total / members.limit))}</span>

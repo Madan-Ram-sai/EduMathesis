@@ -13,7 +13,6 @@ import { Field } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import Avatar from "../components/ui/Avatar";
-import AvatarWave from "../components/ui/AvatarWave";
 import SkeletonCard from "../components/ui/Skeleton";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
@@ -596,7 +595,7 @@ function CommunityMembersPage({ communityId }) {
           <div className="grid">{[0, 1, 2].map((item) => <SkeletonCard key={item} variant="person" />)}</div>
         ) : visibleMembers.length ? (
           <>
-            <AvatarWave className="admin-member-cards">
+            <div className="admin-member-cards">
               {visibleMembers.map((member, index) => {
                 const isSelected = selectedIds.has(member.id);
                 return (
@@ -644,7 +643,7 @@ function CommunityMembersPage({ communityId }) {
                   </GlassCard>
                 );
               })}
-            </AvatarWave>
+            </div>
             {members.total > MEMBER_PAGE_SIZE && (
               <div className="community-pagination">
                 <Button className="sm" variant="ghost" disabled={memberPage <= 1} onClick={() => setMemberPage((page) => page - 1)}>Previous</Button>

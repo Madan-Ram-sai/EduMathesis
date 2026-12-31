@@ -1,10 +1,10 @@
 import { useRef } from "react";
 
-const WAVE_TARGETS = ".avatar, .mascot";
+const WAVE_TARGETS = ".mascot";
 
 /**
- * Pointer-driven avatar wave: avatars and mascots inside this wrapper lift, grow and tilt
- * as the pointer glides past them. Purely additive - children keep their own layout/styles.
+ * Pointer-driven mascot wave: the teacher character lifts, grows and tilts as the pointer
+ * glides near it. Purely additive - children keep their own layout/styles.
  */
 export default function AvatarWave({
   as: Tag = "div",

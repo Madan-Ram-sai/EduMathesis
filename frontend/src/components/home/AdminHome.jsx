@@ -107,7 +107,7 @@ export default function AdminHome({ data }) {
         <div>
           <SectionHead title="Waiting for your decision" note={pending ? "approve or decline" : "all clear"} to="/admin?section=requests" more="All requests" />
           {requests.length ? (
-            <AvatarWave className="hm-badges">
+            <div className="hm-badges">
               {requests.map((r, i) => (
                 <article key={r.id} className="hm-id" style={{ "--rot": `${i % 2 ? 1.6 : -1.6}deg` }}>
                   <i className="lanyard" />
@@ -122,7 +122,7 @@ export default function AdminHome({ data }) {
                 </article>
               ))}
               {pending > requests.length && <Link to="/admin?section=requests" className="hm-more-line">+{pending - requests.length} more waiting →</Link>}
-            </AvatarWave>
+            </div>
           ) : (
             <Empty title="No teacher requests waiting" tone="mint">When a student asks to become a teacher, their badge shows up here.</Empty>
           )}
@@ -158,7 +158,7 @@ export default function AdminHome({ data }) {
 
         <div>
           <SectionHead title="New faces" note="latest sign-ups" />
-          <AvatarWave as="ul" className="hm-faces">
+          <ul className="hm-faces">
             {latestUsers.map((u) => (
               <li key={u.id}>
                 <Avatar user={u} size={36} />
@@ -166,7 +166,7 @@ export default function AdminHome({ data }) {
                 <span className={`role ${u.role}`}>{u.role}</span>
               </li>
             ))}
-          </AvatarWave>
+          </ul>
           {reviews.length > 0 && (
             <>
               <SectionHead title="Recent decisions" />

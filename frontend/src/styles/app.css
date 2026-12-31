@@ -270,11 +270,12 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
 .admin-member-bulk-info strong { font-size: 0.92rem; color: var(--ink); }
 .admin-member-bulk-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .admin-member-bulk-actions .btn { margin: 0; }
-.admin-member-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.admin-member-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); grid-auto-rows: 1fr; gap: 14px; }
 .admin-member-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-content: start;
   align-items: start;
   gap: 11px;
@@ -283,6 +284,7 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
   padding: 18px;
   transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
+.admin-member-card > .avatar { grid-column: 1; grid-row: 1; }
 .admin-member-card.selected {
   border-color: var(--a);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 30%, transparent);
@@ -304,8 +306,19 @@ a.tile:hover, .tile.lift:hover { transform: translateY(-4px); }
   accent-color: var(--a);
   cursor: pointer;
 }
-.admin-member-card .who { width: 100%; min-width: 0; }
-.admin-member-card .btn { align-self: end; margin: auto 0 0; }
+.admin-member-card .who {
+  position: static;
+  top: auto;
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: stretch;
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.admin-member-card .btn { grid-column: 1 / -1; grid-row: 2; align-self: end; margin: auto 0 0; }
 .community-shell { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; }
 .community-sidebar { position: fixed; z-index: 2; top: 88px; bottom: 0; left: max(20px, calc((100vw - 1600px) / 2)); width: 235px; overflow-y: auto; padding: 5px 14px 12px 0; border-right: 1px solid var(--field-edge); }
 .community-shell > .community-page { grid-column: 2; }
